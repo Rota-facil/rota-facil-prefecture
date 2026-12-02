@@ -126,3 +126,31 @@
     @apply font-sans;
   }
 }
+
+@keyframes radar-scan {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radar-scan {
+  animation: radar-scan 1.2s linear infinite;
+}
+
+.radar-active {
+  animation: radar-scan 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-shell,
+  .radar-suggestions,
+  .radar-result-popover,
+  .radar-scan,
+  .radar-active {
+    animation: none !important;
+    transition: none !important;
+  }
+}
