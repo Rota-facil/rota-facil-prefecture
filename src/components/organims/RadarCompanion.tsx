@@ -1,6 +1,11 @@
 "use client";
 
-import { ArrowUp01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowUp01Icon,
+  Attachment01Icon,
+  Cancel01Icon,
+  File01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -15,9 +20,63 @@ const RESPONSE_ID_KEY = "rota-facil:radar:previous-response-id";
 const POSITION_KEY = "rota-facil:radar:position";
 type RadarPosition = "center" | "right";
 
+function RadarFilePreview({
+  file,
+  onRemove,
+}: {
+  file: File;
+  onRemove: () => void;
+}) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!file.type.startsWith("image/")) return;
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <div className="group relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-sm">
+      {previewUrl ? (
+        <Image
+          src={previewUrl}
+          alt={file.name}
+          fill
+          unoptimized
+          sizes="112px"
+          className="object-cover"
+        />
+      ) : (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-2 text-slate-500">
+          <HugeiconsIcon icon={File01Icon} size={22} strokeWidth={1.8} />
+          <span className="w-full truncate text-center text-[10px]">
+            {file.name}
+          </span>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onRemove}
+        className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-slate-900/75 text-xs text-white opacity-0 transition group-hover:opacity-100 focus:opacity-100"
+        aria-label={`Remover ${file.name}`}
+        title="Remover arquivo"
+      >
+        ×
+      </button>
+      {previewUrl && (
+        <span className="absolute inset-x-0 bottom-0 truncate bg-slate-950/70 px-1.5 py-1 text-[10px] text-white">
+          {file.name}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function RadarCompanion() {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(
     null,
@@ -26,13 +85,18 @@ export default function RadarCompanion() {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [resultVisible, setResultVisible] = useState(true);
   const [position, setPosition] = useState<RadarPosition>("center");
   const [centerX, setCenterX] = useState(0);
   const [barHeight, setBarHeight] = useState(56);
   const shellRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setPreviousResponseId(window.localStorage.getItem(RESPONSE_ID_KEY));
+    const storedResponseId = window.localStorage.getItem(RESPONSE_ID_KEY);
+    setPreviousResponseId(
+      storedResponseId && storedResponseId !== "null" ? storedResponseId : null,
+    );
     const savedPosition = window.localStorage.getItem(POSITION_KEY);
     if (savedPosition === "right") setPosition("right");
   }, []);
@@ -91,25 +155,20 @@ export default function RadarCompanion() {
     return () => window.clearTimeout(timeout);
   }, [open]);
 
-  useEffect(() => {
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, []);
-
   async function submit(value = question) {
     const prompt = value.trim();
     if (!prompt || loading) return;
+    const filesToSend = attachedFiles;
     setQuestion("");
+    setAttachedFiles([]);
     setTask(prompt);
     setResult(null);
     setError(null);
+    setResultVisible(true);
     setExpanded(false);
     setLoading(true);
     try {
-      const response = await askRadar(prompt, previousResponseId);
+      const response = await askRadar(prompt, previousResponseId, filesToSend);
       setPreviousResponseId(response.id);
       window.localStorage.setItem(RESPONSE_ID_KEY, response.id);
       setResult(response.answer);
@@ -137,13 +196,14 @@ export default function RadarCompanion() {
         />
       )}
 
-      {open && hasContextualSurface && (
+      {open && hasContextualSurface && resultVisible && (
         <RadarResultPopover
           task={task}
           result={result}
           loading={loading}
           error={error}
           expanded={expanded}
+          onClose={() => setResultVisible(false)}
           onRetry={() => void submit(task ?? "")}
           centerX={centerX}
           bottomOffset={contextualBottom}
@@ -178,78 +238,134 @@ export default function RadarCompanion() {
           className={`w-full transition-opacity duration-200 ${open ? "opacity-100" : "pointer-events-none absolute inset-0 opacity-0"}`}
           aria-label="Barra de comandos do Radar"
         >
-          <div className="flex items-end gap-3 rounded-2xl border border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_16px_50px_-20px_rgba(15,53,105,0.38)] backdrop-blur-xl transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-100">
-            <div
-              className={`relative mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-white p-1 ${loading ? "radar-active" : ""}`}
-            >
-              <span className="absolute inset-0 rounded-full border border-blue-200" />
-              <Image
-                src="/radar-icon.png"
-                alt="Radar"
-                width={38}
-                height={38}
-                className="relative size-full object-contain"
-              />
-            </div>
-            <Textarea
-              id="radar-command"
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  void submit();
+          <div className="radar-glass-surface rounded-2xl p-3 transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-100">
+            {attachedFiles.length > 0 && (
+              <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+                {attachedFiles.map((file, index) => (
+                  <RadarFilePreview
+                    key={`${file.name}-${file.lastModified}-${index}`}
+                    file={file}
+                    onRemove={() =>
+                      setAttachedFiles((current) =>
+                        current.filter((_, fileIndex) => fileIndex !== index),
+                      )
+                    }
+                  />
+                ))}
+              </div>
+            )}
+            <div className="flex items-end gap-3">
+              <div
+                className={`relative mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-white p-1 ${loading ? "radar-active" : ""}`}
+              >
+                <span className="absolute inset-0 rounded-full border border-blue-200" />
+                <Image
+                  src="/radar-icon.png"
+                  alt="Radar"
+                  width={38}
+                  height={38}
+                  className="relative size-full object-contain"
+                />
+              </div>
+              <Textarea
+                id="radar-command"
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    void submit();
+                  }
+                }}
+                placeholder={
+                  result ? "Continue sua análise..." : "O que vamos fazer hoje?"
                 }
-              }}
-              placeholder={
-                result ? "Continue sua análise..." : "O que vamos fazer hoje?"
-              }
-              rows={1}
-              disabled={loading}
-              className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-sm shadow-none focus-visible:ring-0"
-            />
-            <Button
-              type="submit"
-              size="icon"
-              disabled={!question.trim() || loading}
-              className="size-9 shrink-0 rounded-xl bg-blue-700 hover:bg-blue-800"
-              aria-label="Enviar instrução"
-            >
-              <HugeiconsIcon icon={ArrowUp01Icon} strokeWidth={2} />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-9 shrink-0 rounded-xl text-slate-400 hover:bg-blue-50 hover:text-blue-700"
-              onClick={() =>
-                changePosition(position === "center" ? "right" : "center")
-              }
-              title={
-                position === "center"
-                  ? "Mover para a lateral"
-                  : "Centralizar Radar"
-              }
-              aria-label={
-                position === "center"
-                  ? "Mover para a lateral"
-                  : "Centralizar Radar"
-              }
-            >
-              <span className="text-base leading-none">
-                {position === "center" ? "⇥" : "⇤"}
-              </span>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-9 shrink-0 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700"
-              onClick={() => setOpen(false)}
-              aria-label="Recolher Radar"
-            >
-              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-            </Button>
+                rows={1}
+                disabled={loading}
+                className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-sm shadow-none focus-visible:ring-0"
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  if (files.length > 0) {
+                    setAttachedFiles((current) => [...current, ...files]);
+                  }
+                  event.target.value = "";
+                }}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={loading}
+                className="size-9 shrink-0 rounded-xl text-slate-500 hover:bg-blue-50 hover:text-blue-700"
+                onClick={() => fileInputRef.current?.click()}
+                title="Anexar arquivo"
+                aria-label="Anexar arquivo"
+              >
+                <HugeiconsIcon icon={Attachment01Icon} strokeWidth={2} />
+              </Button>
+              <Button
+                type="submit"
+                size="icon"
+                disabled={loading}
+                className="size-9 shrink-0 rounded-xl bg-blue-700 hover:bg-blue-800"
+                aria-label="Enviar instrução"
+                title="Enviar instrução"
+              >
+                <HugeiconsIcon icon={ArrowUp01Icon} strokeWidth={2} />
+              </Button>
+              {hasContextualSurface && !resultVisible && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-9 shrink-0 rounded-xl text-blue-700 hover:bg-blue-50"
+                  onClick={() => setResultVisible(true)}
+                  title="Mostrar resultado"
+                  aria-label="Mostrar resultado"
+                >
+                  <span className="text-lg leading-none">⌃</span>
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9 shrink-0 rounded-xl text-slate-400 hover:bg-blue-50 hover:text-blue-700"
+                onClick={() =>
+                  changePosition(position === "center" ? "right" : "center")
+                }
+                title={
+                  position === "center"
+                    ? "Mover para a lateral"
+                    : "Centralizar Radar"
+                }
+                aria-label={
+                  position === "center"
+                    ? "Mover para a lateral"
+                    : "Centralizar Radar"
+                }
+              >
+                <span className="text-base leading-none">
+                  {position === "center" ? "⇥" : "⇤"}
+                </span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9 shrink-0 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700"
+                onClick={() => setOpen(false)}
+                aria-label="Recolher Radar"
+              >
+                <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+              </Button>
+            </div>
           </div>
         </form>
         <button

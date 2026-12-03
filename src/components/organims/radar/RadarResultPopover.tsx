@@ -1,6 +1,6 @@
 "use client";
 
-import { Refresh01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Refresh01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import RadarMarkdownRenderer from "@/components/organims/radar/RadarMarkdownRenderer";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ type Props = {
   loading: boolean;
   error: string | null;
   expanded: boolean;
+  onClose: () => void;
   onRetry: () => void;
   centerX: number;
   bottomOffset: number;
@@ -23,6 +24,7 @@ export default function RadarResultPopover({
   loading,
   error,
   expanded,
+  onClose,
   onRetry,
   centerX,
   bottomOffset,
@@ -45,22 +47,29 @@ export default function RadarResultPopover({
       }}
       aria-live="polite"
     >
-      <div className="relative rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-[0_20px_70px_-25px_rgba(15,53,105,0.32)] backdrop-blur-xl sm:p-6">
+      <div className="radar-glass-surface relative rounded-2xl p-5 sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            {loading ? (
-              <p className="text-sm font-medium text-slate-800">
-                Analisando sua solicitação...
-              </p>
-            ) : (
-              <p className="text-sm font-medium text-slate-800">
-                Resultado do Radar
+            {loading && (
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700/80">
+                Analisando...
               </p>
             )}
             {task && (
-              <p className="mt-1 truncate text-xs text-slate-400">{task}</p>
+              <p className="mt-1 truncate text-xs text-slate-500">{task}</p>
             )}
           </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0 rounded-lg bg-red-50/80 text-red-600 hover:bg-red-100 hover:text-red-700"
+            onClick={onClose}
+            aria-label="Ocultar resultado"
+            title="Ocultar resultado"
+          >
+            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+          </Button>
         </div>
         <div
           className={`overflow-y-auto pr-1 ${expanded ? "max-h-[calc(100vh-16rem)]" : "max-h-[min(420px,calc(100vh-17rem))]"}`}
@@ -70,7 +79,7 @@ export default function RadarResultPopover({
               <span className="radar-scan inline-flex size-8 items-center justify-center rounded-full border border-blue-200 bg-white text-blue-600">
                 ◌
               </span>
-              <span>O Radar está consultando os módulos disponíveis.</span>
+              <span>Consultando os módulos disponíveis.</span>
             </div>
           )}
           {error && (

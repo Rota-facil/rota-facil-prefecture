@@ -7,20 +7,42 @@ export type RadarAnswer = {
   answer: string;
 };
 
+function normalizePreviousResponseId(value?: string | null): string | null {
+  if (!value || value === "null") return null;
+  return value;
+}
+
 export async function askRadar(
   question: string,
   previousResponseId?: string | null,
+  files: File[] = [],
 ): Promise<RadarAnswer> {
+  const formData = new FormData();
+  const normalizedPreviousResponseId =
+    normalizePreviousResponseId(previousResponseId);
+  formData.append(
+    "question",
+    new Blob(
+      [
+        JSON.stringify({
+          question,
+          previous_response_id: normalizedPreviousResponseId,
+        }),
+      ],
+      { type: "application/json" },
+    ),
+  );
+
+  for (const file of files) {
+    formData.append("files", file);
+  }
+
   const response = await fetch(`${env.WEB_BASE_URL}/agents/radar`, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
       Authorization: `Bearer ${getToken()}`,
     },
-    body: JSON.stringify({
-      question,
-      previous_response_id: previousResponseId || null,
-    }),
+    body: formData,
   });
 
   if (!response.ok) {

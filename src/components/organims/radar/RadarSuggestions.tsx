@@ -37,7 +37,7 @@ export default function RadarSuggestions({
           "left 360ms cubic-bezier(0.22, 1, 0.36, 1), right 360ms cubic-bezier(0.22, 1, 0.36, 1), transform 360ms cubic-bezier(0.22, 1, 0.36, 1), width 360ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
-      <div className="rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-[0_16px_45px_-22px_rgba(15,53,105,0.35)] backdrop-blur-xl">
+      <div className="radar-glass-surface rounded-2xl p-2">
         {suggestions.map((suggestion) => (
           <button
             key={suggestion.label}
