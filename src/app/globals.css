@@ -126,3 +126,44 @@
     @apply font-sans;
   }
 }
+
+@keyframes radar-scan {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radar-scan {
+  animation: radar-scan 1.2s linear infinite;
+}
+
+.radar-active {
+  animation: radar-scan 2.4s linear infinite;
+}
+
+.radar-glass-surface {
+  border: 1px solid rgb(147 197 253 / 68%);
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 98%),
+    rgb(239 246 255 / 96%)
+  );
+  box-shadow:
+    0 22px 55px -22px rgb(15 53 105 / 42%),
+    0 4px 14px rgb(30 64 175 / 8%);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-shell,
+  .radar-suggestions,
+  .radar-result-popover,
+  .radar-scan,
+  .radar-active {
+    animation: none !important;
+    transition: none !important;
+  }
+}
