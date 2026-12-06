@@ -20,6 +20,8 @@ export interface RouteVehicleEntity {
 
 export interface RouteBoardPointEntity extends CreateBoardPointRouteRequest {
   name: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface RouteEntity {

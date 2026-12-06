@@ -56,7 +56,7 @@ export default function Home() {
           size={"sm"}
         />
         <MetricCard
-          value={metrics?.vehicle ?? 30}
+          value={metrics?.vehicles ?? 0}
           variants={"vehicle"}
           size={"sm"}
         />

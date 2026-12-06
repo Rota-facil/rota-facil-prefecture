@@ -12,6 +12,7 @@ export type AuditActionType =
   | "DELETE"
   | "FEEDBACK"
   | "LOGOUT"
+  | "USER_ACCOUNT_STATUS_CHANGED"
   | string;
 
 export interface AuditEntity {

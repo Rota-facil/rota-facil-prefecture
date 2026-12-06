@@ -386,6 +386,107 @@ export default function LandingPage() {
           </div>
         </section>
         <section
+          id="radar"
+          className="relative min-h-[620px] overflow-hidden bg-[#0b3567] text-white"
+        >
+          <div className="pointer-events-none absolute inset-0 opacity-15 [background-image:linear-gradient(rgb(147_197_253/.18)_1px,transparent_1px),linear-gradient(90deg,rgb(147_197_253/.18)_1px,transparent_1px)] [background-size:78px_78px]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_70%_52%,rgba(125,211,252,.24),transparent_31%),linear-gradient(90deg,rgba(7,35,71,.78)_0%,rgba(11,53,103,.42)_52%,rgba(11,53,103,.14)_100%)]" />
+          <div className="relative mx-auto grid min-h-[620px] max-w-7xl items-center gap-8 px-5 py-20 lg:grid-cols-[.9fr_1.1fr] lg:px-8 lg:py-12">
+            <div className="relative z-20 max-w-xl">
+              <p className="text-sm font-semibold text-cyan-200 sm:text-base">
+                Você não administra o transporte sozinho.
+              </p>
+              <h2 className="mt-3 text-5xl font-black leading-[.94] tracking-[-.055em] text-white sm:text-7xl">
+                Conheça o<span className="block text-cyan-300">Radar</span>
+              </h2>
+              <p className="mt-6 max-w-md text-sm leading-6 text-blue-100 sm:text-base sm:leading-7">
+                Tire dúvidas, investigue viagens e transforme os dados da sua
+                operação em decisões mais rápidas com o agente inteligente do
+                Rota Fácil.
+              </p>
+              <div className="mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
+                {[
+                  [
+                    MapPinned,
+                    "Consultar a operação",
+                    "Encontre motoristas, veículos, instituições, pontos de embarque e viagens do dia.",
+                  ],
+                  [
+                    Bot,
+                    "Analisar viagens",
+                    "Investigue atrasos, padrões e pontos de atenção a partir dos dados disponíveis.",
+                  ],
+                  [
+                    ClipboardCheck,
+                    "Gerenciar cadastros",
+                    "Crie, atualize e desative registros operacionais com comandos em linguagem natural.",
+                  ],
+                  [
+                    Sparkles,
+                    "Usar arquivos como contexto",
+                    "Associe fotos, CNHs e documentos às entidades certas para enriquecer a tarefa.",
+                  ],
+                ].map(([Icon, title, description]) => (
+                  <div
+                    key={title as string}
+                    className="rounded-xl border border-white/10 bg-white/[.07] p-4 backdrop-blur-sm transition hover:bg-white/10"
+                  >
+                    <div className="flex items-center gap-2 text-cyan-200">
+                      <Icon className="h-5 w-5 shrink-0" />
+                      <p className="text-sm font-bold text-white">
+                        {title as string}
+                      </p>
+                    </div>
+                    <p className="mt-3 text-sm leading-6 text-blue-100">
+                      {description as string}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="relative mx-auto w-full max-w-2xl">
+              <div className="radar-demo-stage relative min-h-[430px] w-full overflow-hidden lg:min-h-[540px]">
+                <div className="pointer-events-none absolute inset-20 rounded-full bg-cyan-300/15 blur-3xl" />
+                <div className="pointer-events-none absolute inset-0 opacity-12 [background-image:radial-gradient(circle_at_center,rgb(125_211_252/.3)_1px,transparent_1px)] [background-size:32px_32px]" />
+                <div className="radar-demo-ring absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-100/25 sm:h-72 sm:w-72" />
+                <div className="radar-demo-ring radar-demo-ring-delayed absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-blue-100/20 sm:h-52 sm:w-52" />
+                <div className="absolute left-1/2 top-1/2 z-10 w-64 -translate-x-1/2 -translate-y-1/2 sm:w-80">
+                  <Image
+                    src="/radar-icon.png"
+                    alt="Ícone animado do Radar, assistente inteligente do Rota Fácil"
+                    width={1254}
+                    height={1254}
+                    className="h-auto w-full drop-shadow-[0_22px_24px_rgba(1,20,49,.4)]"
+                  />
+                </div>
+                <span className="absolute left-[16%] top-[26%] h-2 w-2 rounded-full bg-cyan-200 shadow-[0_0_16px_4px_rgba(165,243,252,.6)]" />
+                <span className="absolute bottom-[18%] right-[15%] h-2.5 w-2.5 rounded-full bg-blue-200 shadow-[0_0_18px_5px_rgba(191,219,254,.5)]" />
+                <div className="radar-demo-prompt absolute left-2 top-4 w-[min(250px,62%)] rounded-2xl border border-white/15 bg-slate-950/65 p-4 text-white shadow-lg shadow-blue-950/20 backdrop-blur-sm sm:left-4 sm:top-10">
+                  <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.16em] text-cyan-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_2px_rgba(110,231,183,.55)]" />
+                    Você pergunta
+                  </div>
+                  <p className="mt-2 h-5 overflow-hidden whitespace-nowrap text-xs font-medium text-blue-50">
+                    <span className="radar-demo-typing inline-block overflow-hidden align-bottom">
+                      Gere uma análise das viagens de hoje.
+                    </span>
+                  </p>
+                </div>
+                <div className="radar-demo-response absolute bottom-4 right-2 w-[min(270px,68%)] rounded-2xl border border-cyan-100/50 bg-white/95 p-4 text-slate-800 shadow-lg shadow-blue-950/20 sm:bottom-10 sm:right-4">
+                  <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.16em] text-blue-700">
+                    <Sparkles className="h-3 w-3" />
+                    Radar responde
+                  </div>
+                  <p className="mt-2 text-xs leading-5">
+                    Encontrei os principais padrões e pontos de atenção da
+                    operação.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section
           id="prefectures"
           className="mx-auto max-w-7xl px-5 py-20 lg:px-8"
         >
