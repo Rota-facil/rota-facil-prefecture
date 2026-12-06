@@ -25,10 +25,12 @@ test("retorna a frota recebida do backend", async () => {
 });
 
 test("cadastra e devolve o veículo", async () => {
-  fetchMock.mockResolvedValueOnce(Response.json(vehicle, { status: 201 }));
+  const request = { ...details, vehicleType: "BUS" } as const;
+  const created = { ...vehicle, vehicleType: "BUS" };
+  fetchMock.mockResolvedValueOnce(Response.json(created, { status: 201 }));
 
-  await expect(createVehicle(details)).resolves.toEqual(vehicle);
-  expectRequest("/vehicles", "POST", details);
+  await expect(createVehicle(request)).resolves.toEqual(created);
+  expectRequest("/vehicles", "POST", { ...details, vehicleType: "BUS" });
 });
 
 test("atualiza o veículo selecionado incluindo seu estado operacional", async () => {
