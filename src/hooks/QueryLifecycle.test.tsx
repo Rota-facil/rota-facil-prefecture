@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { getMetrics } from "@/service/MetricService";
 import { listMyNotifications } from "@/service/NotificationService";
 import { listRoutes } from "@/service/RouteService";
@@ -150,25 +150,55 @@ test.each(paginatedQueries)(
   },
 );
 
-// Regressão conhecida. Remover .fails ao descartar as respostas obsoletas.
-test.fails.each(paginatedQueries)(
-  "$name deve preservar a página atual quando a resposta antiga chega por último",
-  async ({ request, useQuery }) => {
-    const previous = deferred<ReturnType<typeof page>>();
-    request
-      .mockReturnValueOnce(previous.promise)
-      .mockResolvedValueOnce(page(1));
-    const { result, rerender } = renderHook(
-      (number: number) => useQuery(number, 4),
-      { initialProps: 0 },
-    );
+describe.each(paginatedQueries)("$name", ({ request, useQuery }) => {
+  test.each([
+    { outcome: "sucesso", previousFirst: true },
+    { outcome: "erro", previousFirst: true },
+    { outcome: "sucesso", previousFirst: false },
+    { outcome: "erro", previousFirst: false },
+  ])(
+    "ignora $outcome da página anterior (resposta anterior primeiro: $previousFirst)",
+    async ({ outcome, previousFirst }) => {
+      const previous = deferred<ReturnType<typeof page>>();
+      const current = deferred<ReturnType<typeof page>>();
+      request
+        .mockReturnValueOnce(previous.promise)
+        .mockReturnValueOnce(current.promise);
+      const { result, rerender } = renderHook(
+        (number: number) => useQuery(number, 4),
+        { initialProps: 0 },
+      );
 
-    rerender(1);
-    await waitFor(() => expect(result.current.data).toEqual(page(1)));
-    await act(async () => previous.resolve(page(0)));
-    expect(result.current.data).toEqual(page(1));
-  },
-);
+      function finishPrevious() {
+        if (outcome === "sucesso") previous.resolve(page(0));
+        else previous.reject(new Error("Falha da página anterior"));
+      }
+
+      rerender(1);
+      if (previousFirst) {
+        await act(async () => finishPrevious());
+        expect(result.current).toEqual({
+          data: null,
+          loading: true,
+          error: null,
+        });
+      }
+
+      await act(async () => current.resolve(page(1)));
+      if (!previousFirst) await act(async () => finishPrevious());
+
+      expect(result.current).toEqual({
+        data: page(1),
+        loading: false,
+        error: null,
+      });
+      expect(request.mock.calls).toEqual([
+        [0, 4],
+        [1, 4],
+      ]);
+    },
+  );
+});
 
 test("métricas saem do carregamento após falha", async () => {
   const error = new Error("Sem métricas");
