@@ -1,6 +1,5 @@
-import { Flame, LoaderCircle, MapPinned } from "lucide-react";
+import { Flame } from "lucide-react";
 import HeatMapRouteSelect from "@/components/molecules/heat-map/HeatMapRouteSelect";
-import { Button } from "@/components/ui/button";
 import type { RouteEntity } from "@/types/entites/RouteEntity";
 
 interface HeatMapGeneratePanelProps {
@@ -8,11 +7,8 @@ interface HeatMapGeneratePanelProps {
   selectedRoute?: RouteEntity;
   selectedRouteId: string;
   routeSelectOpen: boolean;
-  mapsCount: number;
-  isGenerating: boolean;
   onRouteSelectOpenChange: (open: boolean) => void;
   onRouteChange: (routeId: string) => void;
-  onGenerateHeatMap: () => void;
 }
 
 export default function HeatMapGeneratePanel({
@@ -20,11 +16,8 @@ export default function HeatMapGeneratePanel({
   selectedRoute,
   selectedRouteId,
   routeSelectOpen,
-  mapsCount,
-  isGenerating,
   onRouteSelectOpenChange,
   onRouteChange,
-  onGenerateHeatMap,
 }: HeatMapGeneratePanelProps) {
   return (
     <section className="relative overflow-visible rounded-3xl border border-orange-100 bg-white shadow-[0_18px_45px_-28px_rgba(124,45,18,0.45)]">
@@ -38,7 +31,7 @@ export default function HeatMapGeneratePanel({
               Gerar mapa de calor
             </p>
             <p className="mt-1 text-sm leading-5 text-slate-500">
-              O backend retornará uma URL pré-assinada para a imagem gerada.
+              Prévia visual local. Nada é enviado ou salvo no backend.
             </p>
           </div>
         </div>
@@ -65,26 +58,11 @@ export default function HeatMapGeneratePanel({
           </div>
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-xs font-semibold uppercase text-slate-400">
-              Mapas da rota
+              Visualização
             </p>
-            <p className="mt-1 text-xl font-bold text-slate-950">{mapsCount}</p>
+            <p className="mt-1 text-xl font-bold text-emerald-600">Ativa</p>
           </div>
         </div>
-
-        <Button
-          type="button"
-          size="lg"
-          disabled={!selectedRoute || isGenerating}
-          className="h-12 w-full rounded-2xl bg-gradient-to-r from-orange-500 via-red-500 to-rose-500 text-sm font-bold text-white shadow-[0_18px_42px_-24px_rgba(239,68,68,0.95)] hover:from-orange-600 hover:via-red-600 hover:to-rose-600 disabled:cursor-not-allowed"
-          onClick={onGenerateHeatMap}
-        >
-          {isGenerating ? (
-            <LoaderCircle className="h-4 w-4 animate-spin" />
-          ) : (
-            <MapPinned className="h-4 w-4" />
-          )}
-          {isGenerating ? "Gerando mapa..." : "Gerar mapa da rota"}
-        </Button>
       </div>
     </section>
   );

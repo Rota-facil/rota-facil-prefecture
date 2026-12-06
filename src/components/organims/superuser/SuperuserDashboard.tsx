@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import PrefectureBrazilMap from "@/components/organims/superuser/PrefectureBrazilMap";
 import { listAudits } from "@/service/AuditService";
+import type { ManagedPrefecture } from "@/service/PrefectureApplicationService";
 import {
   listManagedPrefectures,
   listPrefectureApplications,
@@ -34,10 +36,12 @@ export default function SuperuserDashboard() {
     PrefectureApplicationSummary[]
   >([]);
   const [prefectureCount, setPrefectureCount] = useState(0);
+  const [prefectures, setPrefectures] = useState<ManagedPrefecture[]>([]);
   const [loading, setLoading] = useState(true);
   const [applicationsError, setApplicationsError] = useState("");
   const [prefecturesError, setPrefecturesError] = useState("");
   const [audits, setAudits] = useState<AuditEntity[]>([]);
+  const [auditTotal, setAuditTotal] = useState(0);
   const [auditError, setAuditError] = useState("");
 
   const load = useCallback(async () => {
@@ -49,7 +53,7 @@ export default function SuperuserDashboard() {
       await Promise.allSettled([
         listPrefectureApplications({ size: 100 }),
         listManagedPrefectures(),
-        listAudits(),
+        listAudits({ size: 5 }),
       ]);
 
     if (applicationsResult.status === "fulfilled") {
@@ -60,6 +64,7 @@ export default function SuperuserDashboard() {
       );
     }
     if (prefecturesResult.status === "fulfilled") {
+      setPrefectures(prefecturesResult.value);
       setPrefectureCount(prefecturesResult.value.length);
     } else {
       setPrefecturesError(
@@ -67,7 +72,8 @@ export default function SuperuserDashboard() {
       );
     }
     if (auditsResult.status === "fulfilled") {
-      setAudits(auditsResult.value);
+      setAudits(auditsResult.value.content);
+      setAuditTotal(auditsResult.value.page.totalElements);
     } else {
       setAuditError("A atividade de auditoria não pôde ser carregada agora.");
     }
@@ -133,7 +139,7 @@ export default function SuperuserDashboard() {
           <MetricCard
             icon={<ShieldCheck className="h-5 w-5" />}
             label="Eventos auditados"
-            value={audits.length}
+            value={auditTotal}
             detail="Registros de atividade disponíveis"
             tone="violet"
             loading={loading}
@@ -147,6 +153,15 @@ export default function SuperuserDashboard() {
             tone="emerald"
             loading={loading}
             error={applicationsError}
+          />
+        </div>
+
+        <div className="mt-6">
+          <PrefectureBrazilMap
+            prefectures={prefectures}
+            applications={applications}
+            loading={loading}
+            error={prefecturesError || applicationsError}
           />
         </div>
 

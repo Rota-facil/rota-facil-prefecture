@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import "leaflet/dist/leaflet.css";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/auth/AuthContext";
 import { cn } from "@/lib/utils";

@@ -25,6 +25,10 @@ const actionConfig: Record<string, { label: string; className: string }> = {
     label: "LOGOUT",
     className: "bg-violet-50 text-violet-600",
   },
+  USER_ACCOUNT_STATUS_CHANGED: {
+    label: "STATUS DA CONTA",
+    className: "bg-orange-50 text-orange-600",
+  },
 };
 
 export default function AuditActionBadge({

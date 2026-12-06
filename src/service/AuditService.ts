@@ -3,17 +3,28 @@ import { getToken } from "@/service/auth/TokenService";
 import { handleHttpError } from "@/service/HttpErrorService";
 import type { AuditEntity } from "@/types/entites/AuditEntity";
 
-interface AuditResponse {
+interface AuditApiResponse {
   id: string;
-  userId: string;
-  prefectureId: string | null;
-  email: string;
-  role: string;
-  actionTitle: string;
-  actionType: string;
-  resourceName: string;
+  occurredAt: string;
+  action: string;
+  resourceType: string;
   resourceId: string;
-  createdAt?: string | null;
+  actorId: string | null;
+  actorName: string | null;
+  actorEmail: string | null;
+  actorRole: string | null;
+  prefectureId: string | null;
+  description: string;
+}
+
+export interface AuditPageResponse {
+  content: AuditEntity[];
+  page: {
+    size: number;
+    number: number;
+    totalElements: number;
+    totalPages: number;
+  };
 }
 
 function formatAuditDate(value?: string | null): string {
@@ -35,23 +46,31 @@ function formatAuditDate(value?: string | null): string {
   }).format(date);
 }
 
-function mapAudit(response: AuditResponse): AuditEntity {
+function mapAudit(response: AuditApiResponse): AuditEntity {
   return {
     id: response.id,
-    userId: response.userId,
+    userId: response.actorId ?? response.resourceId,
     prefectureId: response.prefectureId ?? undefined,
-    email: response.email,
-    role: response.role,
-    actionTitle: response.actionTitle,
-    actionType: response.actionType,
-    resourceName: response.resourceName,
+    email: response.actorEmail ?? response.actorName ?? "-",
+    role: response.actorRole ?? "-",
+    actionTitle: response.description,
+    actionType: response.action,
+    resourceName: response.resourceType,
     resourceId: response.resourceId,
-    date: formatAuditDate(response.createdAt),
+    date: formatAuditDate(response.occurredAt),
   };
 }
 
-export async function listAudits(): Promise<AuditEntity[]> {
-  const response = await fetch(`${env.WEB_BASE_URL}/audit/`, {
+export async function listAudits(params?: {
+  page?: number;
+  size?: number;
+}): Promise<AuditPageResponse> {
+  const query = new URLSearchParams({
+    page: String(params?.page ?? 0),
+    size: String(params?.size ?? 10),
+  });
+
+  const response = await fetch(`${env.WEB_BASE_URL}/audit?${query}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -63,6 +82,13 @@ export async function listAudits(): Promise<AuditEntity[]> {
     await handleHttpError(response, "Erro ao listar auditoria");
   }
 
-  const data = (await response.json()) as AuditResponse[];
-  return data.map(mapAudit);
+  const data = (await response.json()) as {
+    content: AuditApiResponse[];
+    page: AuditPageResponse["page"];
+  };
+
+  return {
+    content: data.content.map(mapAudit),
+    page: data.page,
+  };
 }

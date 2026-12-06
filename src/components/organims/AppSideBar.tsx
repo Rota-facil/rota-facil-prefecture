@@ -177,6 +177,13 @@ export function AppSidebar() {
                 <span>Relatórios</span>
               </MySideBarMenuButton>
             </SidebarMenuItem>
+
+            <SidebarMenuItem>
+              <MySideBarMenuButton href={"/audit"}>
+                <ShieldCheck />
+                <span>Auditoria</span>
+              </MySideBarMenuButton>
+            </SidebarMenuItem>
           </SidebarGroup>
         </SidebarMenu>
       </SidebarContent>
