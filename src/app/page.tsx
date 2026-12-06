@@ -1,10 +1,5 @@
-import { Button } from "@/components/ui/button";
+import LandingPage from "@/components/public/LandingPage";
 
-export default function Home() {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center  ">
-      <p>Hello world Rota Fácil</p>
-      <Button>Click me</Button>
-    </div>
-  );
+export default function RootPage() {
+  return <LandingPage />;
 }
