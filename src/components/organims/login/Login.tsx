@@ -29,8 +29,6 @@ export default function Login() {
     try {
       const response = await login({ email, password });
       console.log(response);
-      localStorage.setItem("access_token", response.accessToken);
-
       auth.login(response.accessToken);
 
       router.push("/home");
