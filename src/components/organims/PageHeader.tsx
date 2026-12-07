@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import NotificationPanel from "@/components/molecules/home/NotificationPanel";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useCurrentUser } from "@/hooks/UseCurrentUser";
 
 export default function PageHeader() {
   const panelTitles = {
@@ -25,6 +26,7 @@ export default function PageHeader() {
   };
 
   const usePathName = usePathname();
+  const { user } = useCurrentUser();
 
   const currentTitle =
     panelTitles[usePathName as keyof typeof panelTitles] ?? "Rota Fácil";
@@ -49,7 +51,7 @@ export default function PageHeader() {
         <p className={"text-[14px] font-bold"}>{currentTitle}</p>
       </div>
 
-      <NotificationPanel />
+      {user?.role !== "SUPERUSER" && <NotificationPanel />}
     </header>
   );
 }

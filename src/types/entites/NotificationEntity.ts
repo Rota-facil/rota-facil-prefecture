@@ -13,5 +13,6 @@ export interface NotificationEntity {
   targetType: TargetType;
   targetId: string;
   priority: Priority;
+  read: boolean;
   createdAt: Date;
 }
