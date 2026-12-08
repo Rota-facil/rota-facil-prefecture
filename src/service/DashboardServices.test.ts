@@ -19,20 +19,39 @@ test("mapeia os registros de auditoria e usa um hífen para datas ausentes ou in
     resourceName: "ROUTE",
     resourceId: "rota-1",
   };
+  const responseEvent = {
+    id: event.id,
+    actorId: event.userId,
+    actorName: "Ana",
+    actorEmail: event.email,
+    actorRole: event.role,
+    prefectureId: event.prefectureId,
+    description: event.actionTitle,
+    action: event.actionType,
+    resourceType: event.resourceName,
+    resourceId: event.resourceId,
+  };
+  const page = { number: 0, size: 10, totalElements: 3, totalPages: 1 };
   fetchMock.mockResolvedValueOnce(
-    Response.json([
-      { ...event, createdAt: "2026-07-15T14:35:00" },
-      { ...event, id: "auditoria-2" },
-      { ...event, id: "auditoria-3", createdAt: "inválida" },
-    ]),
+    Response.json({
+      content: [
+        { ...responseEvent, occurredAt: "2026-07-15T14:35:00" },
+        { ...responseEvent, id: "auditoria-2" },
+        { ...responseEvent, id: "auditoria-3", occurredAt: "inválida" },
+      ],
+      page,
+    }),
   );
 
-  await expect(listAudits()).resolves.toEqual([
-    { ...event, prefectureId: undefined, date: "15/07/2026, 14:35" },
-    { ...event, id: "auditoria-2", prefectureId: undefined, date: "-" },
-    { ...event, id: "auditoria-3", prefectureId: undefined, date: "-" },
-  ]);
-  expectRequest("/audit/");
+  await expect(listAudits()).resolves.toEqual({
+    content: [
+      { ...event, prefectureId: undefined, date: "15/07/2026, 14:35" },
+      { ...event, id: "auditoria-2", prefectureId: undefined, date: "-" },
+      { ...event, id: "auditoria-3", prefectureId: undefined, date: "-" },
+    ],
+    page,
+  });
+  expectRequest("/audit?page=0&size=10");
 });
 
 test("retorna uma lista vazia quando o usuário ainda não recebeu feedback", async () => {

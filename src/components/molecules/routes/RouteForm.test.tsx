@@ -150,3 +150,65 @@ test("mantém os vínculos e horários existentes na edição e permite cancelar
     ],
   });
 });
+
+test("substitui vínculos sem perder os horários editados e envia o turno escolhido", () => {
+  const onSubmit = vi.fn();
+  render(<RouteForm {...options} onCancel={vi.fn()} onSubmit={onSubmit} />);
+  fireEvent.change(screen.getByPlaceholderText("Centro -> E.M. João Paulo"), {
+    target: { value: "Linha noturna" },
+  });
+  for (const [initial, replacement] of [
+    ["Matutino", "NIGHT"],
+    ["Escola Bela", "escola-2"],
+    ["Praça", "ponto-2"],
+    ["ABC1D23", "veiculo-2"],
+  ]) {
+    fireEvent.change(screen.getByDisplayValue(initial), {
+      target: { value: replacement },
+    });
+  }
+  for (const [initial, replacement] of [
+    ["07:30", "19:00"],
+    ["13:00", "23:00"],
+    ["06:40", "18:15"],
+    ["12:10", "22:15"],
+  ]) {
+    fireEvent.change(screen.getByDisplayValue(initial), {
+      target: { value: replacement },
+    });
+  }
+  const departure = screen
+    .getAllByDisplayValue("06:30")
+    .find((input) => !input.hasAttribute("aria-label"));
+  if (!departure) throw new Error("Horário de saída da rota indisponível");
+  fireEvent.change(departure, { target: { value: "18:00" } });
+  fireEvent.change(
+    screen.getByLabelText("Horário de volta para Escola Aurora"),
+    { target: { value: "22:00" } },
+  );
+  click("Criar rota");
+  expect(onSubmit).toHaveBeenCalledExactlyOnceWith({
+    name: "Linha noturna",
+    shift: "NIGHT",
+    going: "18:00",
+    goingFinish: "19:00",
+    return_: "12:00",
+    returnFinish: "23:00",
+    daysOfWeek: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+    institutions: [
+      {
+        institutionId: "escola-2",
+        institutionGoing: "06:30",
+        institutionFinish: "22:00",
+      },
+    ],
+    boardPoints: [
+      {
+        boardPointId: "ponto-2",
+        boardTimeGoing: "18:15",
+        boardTimeFinish: "22:15",
+      },
+    ],
+    vehicles: ["veiculo-2"],
+  });
+});

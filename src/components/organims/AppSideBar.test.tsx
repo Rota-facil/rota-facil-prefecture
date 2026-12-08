@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AuthProvider } from "@/context/auth/AuthContext";
 import { UserContext } from "@/context/UserContext";
 import { getCurrentUserPhoto } from "@/service/ProfileService";
 import type { UserEntity } from "@/types/entites/UserEntity";
@@ -36,25 +37,27 @@ afterEach(() => {
 
 function renderSidebar(role: UserEntity["role"]) {
   render(
-    <UserContext.Provider
-      value={{
-        loading: false,
-        error: null,
-        user: {
-          id: "usuario-1",
-          name: "Ana Silva",
-          role,
-          email: "ana@example.test",
-          cpf: "000.000.000-00",
-          prefecture: { id: "prefeitura-1", name: "Aurora" },
-        },
-      }}
-    >
-      <SidebarProvider>
-        <AppSidebar />
-        <SidebarTrigger />
-      </SidebarProvider>
-    </UserContext.Provider>,
+    <AuthProvider>
+      <UserContext.Provider
+        value={{
+          loading: false,
+          error: null,
+          user: {
+            id: "usuario-1",
+            name: "Ana Silva",
+            role,
+            email: "ana@example.test",
+            cpf: "000.000.000-00",
+            prefecture: { id: "prefeitura-1", name: "Aurora" },
+          },
+        }}
+      >
+        <SidebarProvider>
+          <AppSidebar />
+          <SidebarTrigger />
+        </SidebarProvider>
+      </UserContext.Provider>
+    </AuthProvider>,
   );
 }
 
@@ -65,7 +68,7 @@ test("oferece ao administrador as rotas operacionais e indica a página atual", 
   renderSidebar("ADMIN");
   const trips = screen.getByRole("button", { name: "Viagens" });
   expect(trips.hasAttribute("data-active")).toBe(true);
-  expect(screen.queryByRole("button", { name: "Auditoria" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Auditoria" })).toBeTruthy();
   expect(
     screen.queryByRole("button", { name: "Solicitações de adesão" }),
   ).toBeNull();

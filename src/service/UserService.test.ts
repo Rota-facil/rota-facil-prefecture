@@ -106,3 +106,28 @@ test.each([
     expectRequest("/users/students?page=2&size=10");
   },
 );
+
+test.each([
+  ["listar motoristas", () => listDrivers(), "Erro ao listar motoristas"],
+  [
+    "criar motorista",
+    () => createNewDriver(driverDetails),
+    "Erro ao criar motorista",
+  ],
+  [
+    "atualizar motorista",
+    () => updateDriverInfo(driver.id, driverDetails),
+    "Erro ao atualizar motorista",
+  ],
+  [
+    "desativar motorista",
+    () => deactivateDriver(driver.id),
+    "Erro ao desativar motorista",
+  ],
+] as const)(
+  "propaga a rejeição ao %s",
+  async (_operation, request, message) => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    await expect(request()).rejects.toThrow(message);
+  },
+);

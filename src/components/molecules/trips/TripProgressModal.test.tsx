@@ -188,3 +188,43 @@ test("mantém o resumo após falha no detalhe e bloqueia novo início enquanto a
   );
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+test("exibe o histórico com os atrasos e sinaliza pontos ignorados", async () => {
+  vi.mocked(fetchTripDetails).mockResolvedValue({
+    ...trip,
+    tripStatus: [
+      {
+        id: "1",
+        progress: Progress.NOT_STARTED,
+        delay: "LATE",
+        description: "Saída atrasada",
+        createdAt: new Date("invalid"),
+      },
+      {
+        id: "2",
+        progress: Progress.NOT_STARTED,
+        delay: "EARLY",
+        description: "Embarque antecipado",
+        createdAt: new Date(2026, 0, 1, 7, 10),
+      },
+      {
+        id: "3",
+        progress: Progress.NOT_STARTED,
+        delay: "PUNCTUAL",
+        description: "Chegada prevista",
+        createdAt: new Date(2026, 0, 1, 8, 0),
+      },
+    ],
+    ignoredBoardPoints: [
+      { id: "p2", name: "Terminal", latitude: -6.8, longitude: -38.6 },
+    ],
+  });
+  render(<TripProgressModal trip={trip} onClose={vi.fn()} onStart={vi.fn()} />);
+  expect(await screen.findByText("Saída atrasada")).toBeTruthy();
+  expect(screen.getByText(/Horário indisponível/)).toBeTruthy();
+  expect(screen.getByText("Atrasado")).toBeTruthy();
+  expect(screen.getByText("Adiantado")).toBeTruthy();
+  expect(screen.getByText("Pontual")).toBeTruthy();
+  expect(screen.getByText(/07:10$/)).toBeTruthy();
+  expect(screen.getByText("Pontos ignorados nesta viagem")).toBeTruthy();
+});

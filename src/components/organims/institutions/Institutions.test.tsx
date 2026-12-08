@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -8,7 +9,10 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { listInstitutionPhotos } from "@/service/InstitutionPhotoService";
+import {
+  listInstitutionPhotos,
+  uploadInstitutionPhoto,
+} from "@/service/InstitutionPhotoService";
 import {
   createInstitution,
   deleteInstitution,
@@ -51,6 +55,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function click(name: string) {
@@ -86,13 +91,18 @@ test("abre os detalhes da instituição e atualiza o nome preservando as coorden
   fireEvent.change(screen.getByRole("textbox"), {
     target: { value: ` ${updated.name} ` },
   });
-  click("Salvar alterações");
+  await act(async () => click("Salvar alterações"));
   await screen.findByRole("heading", { name: updated.name });
   expect(updateInstitution).toHaveBeenCalledExactlyOnceWith(school.id, {
     name: updated.name,
     latitude: school.latitude,
     longitude: school.longitude,
   });
+  const [, closeDetails] = screen.getAllByRole("button", {
+    name: "Fechar detalhes",
+  });
+  fireEvent.click(closeDetails);
+  expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
 });
 
 test("cadastra a instituição com as coordenadas preenchidas", async () => {
@@ -114,7 +124,7 @@ test("cadastra a instituição com as coordenadas preenchidas", async () => {
   const [latitude, longitude] = screen.getAllByRole("spinbutton");
   fireEvent.change(latitude, { target: { value: "-6.8" } });
   fireEvent.change(longitude, { target: { value: "-38.6" } });
-  click("Cadastrar instituição");
+  await act(async () => click("Cadastrar instituição"));
   await screen.findByRole("heading", { name: north.name });
   expect(createInstitution).toHaveBeenCalledExactlyOnceWith({
     name: north.name,
@@ -133,12 +143,88 @@ test("retorna à página anterior ao excluir a última instituição da segunda 
         .disabled,
     ).toBe(false),
   );
-  click("Próxima página");
+  await act(async () => click("Próxima página"));
   await screen.findByRole("heading", { name: north.name });
   expect(listInstitutionsPage).toHaveBeenNthCalledWith(2, 1, 6);
+  await act(async () => click("Página anterior"));
+  await screen.findByRole("heading", { name: school.name });
+  expect(listInstitutionsPage).toHaveBeenNthCalledWith(3, 0, 6);
+  await act(async () => click("Próxima página"));
+  await screen.findByRole("heading", { name: north.name });
+  expect(listInstitutionsPage).toHaveBeenNthCalledWith(4, 1, 6);
+
   click("Excluir Escola Norte");
-  click("Excluir instituição");
+  click("Cancelar");
+  expect(deleteInstitution).not.toHaveBeenCalled();
+  expect(screen.getByRole("heading", { name: north.name })).toBeTruthy();
+  click("Excluir Escola Norte");
+  await act(async () => click("Excluir instituição"));
   await screen.findByRole("heading", { name: school.name });
   expect(deleteInstitution).toHaveBeenCalledExactlyOnceWith(north.id);
   expect(listInstitutionsPage).toHaveBeenLastCalledWith(0, 6);
 });
+
+test.each(["create", "edit"] as const)(
+  "envia a imagem da instituição após persistir o cadastro (%s)",
+  async (mode) => {
+    const photo = new File(["imagem"], "escola.png", { type: "image/png" });
+    const url = "/escola.png";
+    const objectUrl = vi.fn(() => "blob:preview");
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static createObjectURL = objectUrl;
+      },
+    );
+    const saved = { ...school, name: "Escola Azul" };
+    const photoResponse = { id: "foto-1", url, originalFilename: photo.name };
+    vi.mocked(listInstitutionsPage)
+      .mockResolvedValueOnce({
+        content: [school],
+        page: { number: 0, size: 6, totalPages: 1, totalElements: 1 },
+      })
+      .mockResolvedValueOnce({
+        content: [saved],
+        page: { number: 0, size: 6, totalPages: 1, totalElements: 1 },
+      });
+    vi.mocked(uploadInstitutionPhoto).mockResolvedValueOnce(photoResponse);
+    vi.mocked(createInstitution).mockResolvedValueOnce(saved);
+    vi.mocked(updateInstitution).mockResolvedValueOnce(saved);
+    render(<Institutions />);
+    await screen.findByRole("heading", { name: school.name });
+    if (mode === "create") {
+      click("Nova instituição");
+      const coordinates = screen.getAllByRole("spinbutton");
+      fireEvent.change(coordinates[0], { target: { value: "-6.8" } });
+      fireEvent.change(coordinates[1], { target: { value: "-38.6" } });
+    } else {
+      click("Ver detalhe");
+      click("Editar");
+    }
+
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: saved.name },
+    });
+    fireEvent.change(screen.getByLabelText("Selecionar imagem"), {
+      target: { files: [photo] },
+    });
+    expect(objectUrl).toHaveBeenCalledExactlyOnceWith(photo);
+    expect(screen.getByText(photo.name)).toBeTruthy();
+    await act(async () =>
+      click(mode === "create" ? "Cadastrar instituição" : "Salvar alterações"),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: saved.name }),
+    ).toBeTruthy();
+    expect(uploadInstitutionPhoto).toHaveBeenCalledExactlyOnceWith(
+      saved.id,
+      photo,
+    );
+    expect(
+      screen
+        .getAllByRole("img", { name: "Foto da Escola Azul" })
+        .some((image) => image.getAttribute("src") === url),
+    ).toBe(true);
+  },
+);

@@ -217,7 +217,7 @@ test("métricas disponibilizam os dados após carregar", async () => {
     cancelledTrips: 1,
     students: 20,
     drivers: 3,
-    vehicle: 5,
+    vehicles: 5,
     totalTripsStarted: 3,
     percentPointTrips: 75,
     studentsServed: 16,

@@ -45,7 +45,7 @@ test("mostra as métricas recebidas, acompanha a viagem escolhida e atualiza o m
     cancelledTrips: 2,
     students: 60,
     drivers: 9,
-    vehicle: 8,
+    vehicles: 8,
     totalTripsStarted: 3,
     percentPointTrips: 92,
     studentsServed: 41,

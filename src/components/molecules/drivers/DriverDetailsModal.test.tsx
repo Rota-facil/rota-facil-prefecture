@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,12 +11,14 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import Drivers from "@/components/organims/drivers/drivers";
 import {
+  evaluateDriverDocument,
   fetchDriverCnh,
   uploadDriverCnh,
   uploadDriverPhoto,
 } from "@/service/DriverDocumentService";
 import { listUserPhotos } from "@/service/UserPhotoService";
 import {
+  createNewDriver,
   deactivateDriver,
   listDrivers,
   updateDriverInfo,
@@ -207,4 +210,157 @@ test("cancelar preserva a lista e confirmar desativa o motorista e atualiza a li
   expect(await screen.findByText("0 motorista(s) cadastrado(s)")).toBeTruthy();
   expect(deactivateDriver).toHaveBeenCalledExactlyOnceWith(driver.id);
   expect(screen.queryByText(driver.name)).toBeNull();
+});
+
+test("cadastra o motorista com foto e CNH e atualiza a lista pelo ID retornado", async () => {
+  const created = { ...driver, id: "novo-motorista", name: "Joana Silva" };
+  const photo = new File(["foto"], "foto.png", { type: "image/png" });
+  const cnh = new File(["cnh"], "habilitacao.pdf", { type: "application/pdf" });
+  vi.mocked(listDrivers)
+    .mockResolvedValueOnce([driver])
+    .mockResolvedValueOnce([driver, created]);
+  vi.mocked(createNewDriver).mockResolvedValueOnce(created);
+  vi.mocked(uploadDriverPhoto).mockResolvedValueOnce({
+    id: "foto",
+    originalFilename: photo.name,
+    url: "https://example.test/joana.png",
+  });
+  vi.mocked(uploadDriverCnh).mockResolvedValueOnce({
+    id: "cnh",
+    originalFilename: cnh.name,
+    url: "https://example.test/cnh.pdf",
+    validationStatus: "ANALYSIS",
+  });
+
+  render(<Drivers />);
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "Novo motorista" })),
+  );
+  fireEvent.change(screen.getByLabelText("Nome do motorista"), {
+    target: { value: created.name },
+  });
+  fireEvent.change(screen.getByLabelText("CPF"), {
+    target: { value: created.cpf },
+  });
+  fireEvent.change(screen.getByLabelText("E-mail"), {
+    target: { value: created.email },
+  });
+  fireEvent.change(screen.getByLabelText("Foto do motorista"), {
+    target: { files: [photo] },
+  });
+  fireEvent.change(screen.getByLabelText("CNH em PDF"), {
+    target: { files: [cnh] },
+  });
+  await act(async () =>
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cadastrar motorista" }),
+    ),
+  );
+
+  expect(await screen.findByText(created.name)).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Cadastrar motorista" }),
+  ).toBeNull();
+  expect(createNewDriver).toHaveBeenCalledExactlyOnceWith({
+    ...fields,
+    name: created.name,
+  });
+  expect(uploadDriverPhoto).toHaveBeenCalledExactlyOnceWith(created.id, photo);
+  expect(uploadDriverCnh).toHaveBeenCalledExactlyOnceWith(created.id, cnh);
+});
+
+test("abre a prévia da CNH e publica o resultado da avaliação", async () => {
+  const cnh = {
+    id: "doc-1",
+    originalFilename: "habilitacao.pdf",
+    url: "https://example.test/cnh.pdf",
+    validationStatus: "ANALYSIS" as const,
+  };
+  const onDocumentChanged = vi.fn();
+  vi.mocked(fetchDriverCnh).mockResolvedValueOnce(cnh);
+  vi.mocked(evaluateDriverDocument).mockResolvedValueOnce({
+    ...cnh,
+    validationStatus: "APPROVED",
+  });
+  render(
+    <DriverDetailsModal
+      driver={driver}
+      open
+      onClose={vi.fn()}
+      onDocumentChanged={onDocumentChanged}
+      onEdit={vi.fn()}
+    />,
+  );
+
+  fireEvent.click(
+    await screen.findByRole("button", { name: cnh.originalFilename }),
+  );
+  expect(screen.getByTitle(cnh.originalFilename).getAttribute("src")).toBe(
+    cnh.url,
+  );
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByTitle(cnh.originalFilename)).toBeNull();
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "Aceitar" })),
+  );
+  expect(evaluateDriverDocument).toHaveBeenCalledExactlyOnceWith(
+    cnh.id,
+    "APPROVED",
+  );
+  expect(onDocumentChanged).toHaveBeenCalledExactlyOnceWith("APPROVED");
+  expect(screen.getByText("Docs: Em dia")).toBeTruthy();
+});
+
+test("persiste a edição com substituição do veículo e dos anexos", async () => {
+  const updated = { ...driver, name: "Ana Souza", vehicle: otherVehicle };
+  const photo = new File(["foto"], "atualizada.png", { type: "image/png" });
+  const cnh = new File(["cnh"], "nova.pdf", { type: "application/pdf" });
+  vi.mocked(listDrivers)
+    .mockResolvedValueOnce([driver])
+    .mockResolvedValueOnce([updated]);
+  vi.mocked(uploadDriverPhoto).mockResolvedValueOnce({
+    id: "foto-nova",
+    originalFilename: photo.name,
+    url: "https://example.test/atualizada.png",
+  });
+  vi.mocked(uploadDriverCnh).mockResolvedValueOnce({
+    id: "cnh-nova",
+    originalFilename: cnh.name,
+    url: "https://example.test/nova.pdf",
+    validationStatus: "ANALYSIS",
+  });
+  const { container } = render(<Drivers />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Ver perfil" }));
+  fireEvent.click(screen.getByRole("button", { name: "Editar cadastro" }));
+  fireEvent.click(await screen.findByRole("button", { name: vehicle.plate }));
+  fireEvent.click(screen.getByRole("button", { name: /DEF4G56/ }));
+  const name = container.querySelector('input[name="name"]');
+  const photoInput = container.querySelector(
+    'input[type="file"][accept*="image"]',
+  );
+  const cnhInput = container.querySelector('input[type="file"][accept*="pdf"]');
+  if (!name || !photoInput || !cnhInput)
+    throw new Error("Campos de edição indisponíveis");
+  fireEvent.change(name, { target: { value: updated.name } });
+  fireEvent.change(photoInput, { target: { files: [photo] } });
+  fireEvent.change(cnhInput, { target: { files: [cnh] } });
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" })),
+  );
+
+  expect(updateDriverInfo).toHaveBeenCalledExactlyOnceWith(driver.id, {
+    ...fields,
+    name: updated.name,
+  });
+  expect(vi.mocked(updateVehicleDriver).mock.calls).toEqual([
+    [driver.id, { vehicleId: String(vehicle.id) }],
+    [driver.id, { vehicleId: String(otherVehicle.id) }],
+  ]);
+  expect(uploadDriverPhoto).toHaveBeenCalledExactlyOnceWith(driver.id, photo);
+  expect(uploadDriverCnh).toHaveBeenCalledExactlyOnceWith(driver.id, cnh);
+  expect(
+    await screen.findByRole("button", { name: "Editar cadastro" }),
+  ).toBeTruthy();
+  expect(screen.getAllByText(updated.name).length).toBeGreaterThan(0);
 });

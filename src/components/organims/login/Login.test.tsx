@@ -9,7 +9,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import Oauth2CallBack from "@/components/oath2/Oauth2CallBack";
-import { AuthContext } from "@/context/auth/AuthContext";
+import { AuthProvider } from "@/context/auth/AuthContext";
+import { useAuth } from "@/hooks/auth/UseAuth";
 import { login } from "@/service/auth/loginService";
 import Login from "./Login";
 
@@ -32,22 +33,20 @@ afterEach(() => {
   localStorage.clear();
 });
 
+function SessionStatus() {
+  const { authenticated } = useAuth();
+  return <output>{authenticated ? "Autenticado" : "Sem sessão"}</output>;
+}
+
 test("exibe erro de credenciais e estabelece a sessão ao tentar novamente", async () => {
   vi.mocked(login)
     .mockRejectedValueOnce(new Error("Inválido"))
     .mockResolvedValueOnce({ accessToken: "token-de-teste" });
-  const authenticate = vi.fn();
   render(
-    <AuthContext.Provider
-      value={{
-        authenticated: false,
-        loading: false,
-        login: authenticate,
-        logout: vi.fn(),
-      }}
-    >
+    <AuthProvider>
       <Login />
-    </AuthContext.Provider>,
+      <SessionStatus />
+    </AuthProvider>,
   );
   const email = screen.getByPlaceholderText("Email");
   const password = screen.getByPlaceholderText("Senha");
@@ -57,7 +56,11 @@ test("exibe erro de credenciais e estabelece a sessão ao tentar novamente", asy
   fireEvent.click(submit);
 
   expect(await screen.findByText("Email ou senha incorretos")).toBeTruthy();
-  expect(authenticate).not.toHaveBeenCalled();
+  expect(login).toHaveBeenNthCalledWith(1, {
+    email: "ana@example.test",
+    password: "inválida",
+  });
+  expect(screen.getByRole("status").textContent).toBe("Sem sessão");
   expect(localStorage.getItem("access_token")).toBeNull();
   expect(router.push).not.toHaveBeenCalled();
 
@@ -70,7 +73,8 @@ test("exibe erro de credenciais e estabelece a sessão ao tentar novamente", asy
     email: "ana@example.test",
     password: "senha-de-teste",
   });
-  expect(authenticate).toHaveBeenCalledExactlyOnceWith("token-de-teste");
+  expect(login).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("status").textContent).toBe("Autenticado");
   expect(localStorage.getItem("access_token")).toBe("token-de-teste");
   expect(screen.queryByText("Email ou senha incorretos")).toBeNull();
 });
@@ -80,8 +84,16 @@ test.each([
   { token: "token-oauth", destination: "/home" },
 ])("encaminha o retorno OAuth para $destination", ({ token, destination }) => {
   query.get.mockReturnValue(token);
-  render(<Oauth2CallBack />);
-  expect(query.get).toHaveBeenCalledExactlyOnceWith("token");
+  render(
+    <AuthProvider>
+      <Oauth2CallBack />
+      <SessionStatus />
+    </AuthProvider>,
+  );
+  expect(query.get.mock.calls).toEqual([["token"], ["token"]]);
   expect(localStorage.getItem("access_token")).toBe(token);
-  expect(router.replace).toHaveBeenCalledExactlyOnceWith(destination);
+  expect(screen.getByRole("status").textContent).toBe(
+    token ? "Autenticado" : "Sem sessão",
+  );
+  expect(router.replace.mock.calls).toEqual([[destination], [destination]]);
 });

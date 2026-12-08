@@ -52,7 +52,7 @@ const metrics = {
   cancelledTrips: 0,
   students: 24,
   drivers: 1,
-  vehicle: 1,
+  vehicles: 1,
   totalTripsStarted: 0,
   percentPointTrips: 0,
   studentsServed: 0,

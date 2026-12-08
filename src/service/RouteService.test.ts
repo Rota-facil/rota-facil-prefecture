@@ -185,7 +185,7 @@ test.each([
         createdAt: date,
       },
     ]);
-    expectRequest("/transports/routes/abcd-rota/interpretations");
+    expectRequest("/routes/abcd-rota/interpretations");
   },
 );
 
@@ -202,7 +202,8 @@ test("pede a geração da análise para a rota escolhida", async () => {
     route,
     interpretation: "Rever o itinerário",
   });
-  expectRequest("/transports/routes/abcd-rota/interpreter", "POST");
+  expectRequest("/routes/abcd-rota/interpreter", "POST");
+  expect(fetchMock.mock.calls[0][1]?.body).toBeUndefined();
 });
 
 test("exclui apenas a análise selecionada da rota", async () => {
@@ -211,10 +212,7 @@ test("exclui apenas a análise selecionada da rota", async () => {
   await expect(
     deleteRouteAnalysis(route.id, "analise-1"),
   ).resolves.toBeUndefined();
-  expectRequest(
-    "/transports/routes/abcd-rota/interpretations/analise-1",
-    "DELETE",
-  );
+  expectRequest("/routes/abcd-rota/interpretations/analise-1", "DELETE");
 });
 
 test("informa quando o backend rejeita a geração de análise", async () => {
@@ -223,4 +221,22 @@ test("informa quando o backend rejeita a geração de análise", async () => {
   await expect(generateRouteAnalysis(route)).rejects.toThrow(
     new Error("Erro ao gerar análise da rota"),
   );
+});
+
+test.each([
+  ["listagem simples", () => listRoutesSimple(), "Erro ao listar rotas"],
+  ["exclusão", () => deleteRoute(route.id), "Erro ao excluir rota"],
+  [
+    "histórico",
+    () => listRouteAnalyses(route),
+    "Erro ao listar análises da rota",
+  ],
+  [
+    "exclusão de análise",
+    () => deleteRouteAnalysis(route.id, "analise-1"),
+    "Erro ao excluir análise da rota",
+  ],
+] as const)("propaga a falha de %s", async (_operation, request, message) => {
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await expect(request()).rejects.toThrow(message);
 });

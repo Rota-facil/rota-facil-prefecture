@@ -4,6 +4,7 @@ import type { RouteEntity } from "../types/entites/RouteEntity";
 import {
   deleteRouteHeatMap,
   generateRouteHeatMap,
+  listRouteHeatMapPoints,
   listRouteHeatMaps,
 } from "./HeatMapService";
 
@@ -95,3 +96,13 @@ test("informa falha ao gerar o mapa de calor", async () => {
     new Error("Erro ao gerar mapa de calor da rota"),
   );
 });
+
+test.each([{ points: [] }, { points: [{ latitude: -6.8, longitude: -38.6 }] }])(
+  "consulta os pontos para a prévia local (%j)",
+  async ({ points }) => {
+    fetchMock.mockResolvedValueOnce(Response.json(points));
+
+    await expect(listRouteHeatMapPoints(route.id)).resolves.toEqual(points);
+    expectRequest("/routes/heat-map/rota-1/points");
+  },
+);

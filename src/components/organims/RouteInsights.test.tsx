@@ -10,9 +10,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
-  deleteRouteHeatMap,
-  generateRouteHeatMap,
-  listRouteHeatMaps,
+  type HeatMapPoint,
+  listRouteHeatMapPoints,
 } from "@/service/HeatMapService";
 import {
   deleteRouteAnalysis,
@@ -21,16 +20,24 @@ import {
   listRoutesSimple,
 } from "@/service/RouteService";
 import { deferred } from "@/test/deferred.test-support";
-import type { HeatMapEntity } from "@/types/entites/HeatMapEntity";
 import type { PredictiveAnalysisEntity } from "@/types/entites/PredictiveAnalysisEntity";
 import type { RouteEntity } from "@/types/entites/RouteEntity";
 import HeatMap from "./heat-map/HeatMap";
 import PredictiveAnalysis from "./predictive-analysis/PredictiveAnalysis";
 
+const { map, tileLayer, latLngBounds, HeatLayer, circleMarker } = vi.hoisted(
+  () => ({
+    map: vi.fn(),
+    tileLayer: vi.fn(),
+    latLngBounds: vi.fn(),
+    HeatLayer: vi.fn(),
+    circleMarker: vi.fn(),
+  }),
+);
+vi.mock("leaflet", () => ({ map, tileLayer, latLngBounds, circleMarker }));
+vi.mock("leaflet.heat", () => ({ HeatLayer }));
 vi.mock("@/service/HeatMapService", () => ({
-  deleteRouteHeatMap: vi.fn(),
-  generateRouteHeatMap: vi.fn(),
-  listRouteHeatMaps: vi.fn(),
+  listRouteHeatMapPoints: vi.fn(),
 }));
 vi.mock("@/service/RouteService", () => ({
   deleteRouteAnalysis: vi.fn(),
@@ -80,66 +87,71 @@ function selectNorth() {
   fireEvent.click(screen.getByRole("option", { name: /Linha Norte/ }));
 }
 
-test("gera mapa da rota escolhida e retorna ao mapa anterior após excluir a seleção", async () => {
-  const previous: HeatMapEntity = {
-    id: "anterior",
-    route: north,
-    preSignedUrlHeatMap: "https://example.test/old.png",
-    createdAtLabel: "Ontem",
-    pointsCount: 3,
-  };
-  const generated = {
-    ...previous,
-    id: "novo",
-    preSignedUrlHeatMap: "https://example.test/new.png",
-    pointsCount: 6,
-    createdAtLabel: "Hoje",
-  };
-  const pending = deferred<HeatMapEntity>();
-  vi.mocked(listRouteHeatMaps)
+test("carrega os pontos da rota escolhida e limpa a prévia ao voltar à rota vazia", async () => {
+  const points = [
+    { latitude: -3.73, longitude: -38.52 },
+    { latitude: -3.75, longitude: -38.54 },
+  ];
+  const coordinates = points.map(({ latitude, longitude }) => [
+    latitude,
+    longitude,
+  ]);
+  const pending = deferred<HeatMapPoint[]>();
+  vi.mocked(listRouteHeatMapPoints)
     .mockResolvedValueOnce([])
-    .mockResolvedValueOnce([previous])
-    .mockResolvedValueOnce([generated, previous]);
-  vi.mocked(generateRouteHeatMap).mockReturnValueOnce(pending.promise);
-  vi.mocked(deleteRouteHeatMap).mockResolvedValueOnce(undefined);
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce([]);
+
+  const preview = { addLayer: vi.fn(), fitBounds: vi.fn(), remove: vi.fn() };
+  const addTile = vi.fn();
+  const addMarker = vi.fn();
+  const bounds = {};
+  map.mockReturnValue(preview);
+  tileLayer.mockReturnValue({ addTo: addTile });
+  circleMarker.mockReturnValue({ addTo: addMarker });
+  latLngBounds.mockReturnValue(bounds);
+  HeatLayer.mockImplementation(() => {});
+
+  const empty = "Selecione uma rota para visualizar o mapa";
   render(<HeatMap />);
-  expect(
-    await screen.findByText(
-      "Nenhum mapa de calor foi gerado para esta rota ainda.",
-    ),
-  ).toBeTruthy();
-  expect(listRouteHeatMaps).toHaveBeenCalledExactlyOnceWith(center);
-  selectNorth();
-  const alt = "Mapa de calor da rota Linha Norte";
-  expect(
-    (await screen.findByRole("img", { name: alt })).getAttribute("src"),
-  ).toBe(previous.preSignedUrlHeatMap);
-
-  click("Gerar mapa da rota");
-  expect(
-    screen.getByRole<HTMLButtonElement>("button", { name: "Gerando mapa..." })
-      .disabled,
-  ).toBe(true);
-  expect(generateRouteHeatMap).toHaveBeenCalledExactlyOnceWith(north);
-  await act(async () => pending.resolve(generated));
-  expect(screen.getByRole("img", { name: alt }).getAttribute("src")).toBe(
-    generated.preSignedUrlHeatMap,
-  );
-  expect(listRouteHeatMaps).toHaveBeenNthCalledWith(3, north);
-
-  click(/3 ponto\(s\) considerados/);
-  expect(screen.getByRole("img", { name: alt }).getAttribute("src")).toBe(
-    previous.preSignedUrlHeatMap,
-  );
-  fireEvent.click(
-    screen.getAllByRole("button", { name: "Excluir mapa de calor" })[1],
-  );
   await waitFor(() =>
-    expect(screen.getByRole("img", { name: alt }).getAttribute("src")).toBe(
-      generated.preSignedUrlHeatMap,
-    ),
+    expect(listRouteHeatMapPoints).toHaveBeenCalledExactlyOnceWith(center.id),
   );
-  expect(deleteRouteHeatMap).toHaveBeenCalledExactlyOnceWith(previous.id);
+  expect(screen.getByText(empty)).toBeTruthy();
+  expect(map).not.toHaveBeenCalled();
+
+  selectNorth();
+  expect(listRouteHeatMapPoints).toHaveBeenNthCalledWith(2, north.id);
+  expect(screen.getByText(empty)).toBeTruthy();
+  await act(async () => pending.resolve(points));
+
+  expect(await screen.findByText("Não salvo")).toBeTruthy();
+  expect(screen.getAllByText("L-2")).toHaveLength(2);
+  expect(screen.queryByText(empty)).toBeNull();
+  await waitFor(() => expect(preview.addLayer).toHaveBeenCalledTimes(1));
+  expect(latLngBounds).toHaveBeenCalledExactlyOnceWith(coordinates);
+  expect(preview.fitBounds).toHaveBeenCalledExactlyOnceWith(bounds, {
+    padding: [42, 42],
+    maxZoom: 15,
+  });
+  expect(HeatLayer).toHaveBeenCalledExactlyOnceWith(
+    coordinates.map(([latitude, longitude]) => [latitude, longitude, 1]),
+    expect.objectContaining({ radius: 30 }),
+  );
+  expect(addTile).toHaveBeenCalledExactlyOnceWith(preview);
+  expect(circleMarker.mock.calls.map(([point]) => point)).toEqual(coordinates);
+  expect(addMarker.mock.calls).toEqual([[preview], [preview]]);
+
+  click("Rota");
+  fireEvent.click(screen.getByRole("option", { name: /Linha Centro/ }));
+  expect(await screen.findByText(empty)).toBeTruthy();
+  expect(screen.queryByText("Não salvo")).toBeNull();
+  expect(vi.mocked(listRouteHeatMapPoints).mock.calls).toEqual([
+    [center.id],
+    [north.id],
+    [center.id],
+  ]);
+  expect(preview.remove).toHaveBeenCalledTimes(1);
 });
 
 test("recupera uma análise após erro de geração e permite alternar no histórico", async () => {

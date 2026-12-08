@@ -4,8 +4,10 @@ import { Progress } from "../types/enums/Progress";
 import {
   createTrip,
   deleteTrip,
+  fetchTripDetails,
   listActiveTrips,
   listTrips,
+  startTrip,
 } from "./TripService";
 
 const { fetchMock, expectRequest } = mockHttp();
@@ -143,3 +145,55 @@ test("informa quando a consulta de viagens ativas falha", async () => {
     new Error("Erro ao listar viagens em andamento"),
   );
 });
+
+test("consulta detalhes sem cache e preserva os dados opcionais do trajeto", async () => {
+  const path = [
+    [-6.1, -37.7],
+    [-6.2, -37.8],
+  ];
+  fetchMock.mockResolvedValueOnce(
+    Response.json({
+      ...rawTrip,
+      distanceTravelEstimated: 12,
+      durationEstimated: 0.5,
+      wayPointSequence: "Praça → Escola",
+      path,
+    }),
+  );
+  await expect(fetchTripDetails(rawTrip.id)).resolves.toMatchObject({
+    id: rawTrip.id,
+    path,
+    distanceTravelEstimated: 12,
+    durationEstimated: 0.5,
+    wayPointSequence: "Praça → Escola",
+  });
+  expectRequest("/trips/abcd-viagem");
+  expect(fetchMock.mock.calls[0][1]?.cache).toBe("no-store");
+});
+
+test("inicia a viagem com as coordenadas previstas e mapeia o progresso retornado", async () => {
+  fetchMock.mockResolvedValueOnce(Response.json(rawTrip));
+  await expect(startTrip(rawTrip.id)).resolves.toMatchObject({
+    id: rawTrip.id,
+    actualStatus: Progress.STARTED,
+  });
+  expectRequest("/trips/abcd-viagem/init", "POST", {
+    latitude: -6.15814555635142,
+    longitude: -37.766544839894244,
+  });
+});
+
+test.each([
+  {
+    request: () => fetchTripDetails(rawTrip.id),
+    message: "Erro ao carregar detalhes da viagem",
+  },
+  { request: () => startTrip(rawTrip.id), message: "Erro ao iniciar viagem" },
+  { request: () => deleteTrip(rawTrip.id), message: "Erro ao excluir viagem" },
+])(
+  "propaga o erro HTTP do serviço de viagens: $message",
+  async ({ request, message }) => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    await expect(request()).rejects.toThrow(message);
+  },
+);

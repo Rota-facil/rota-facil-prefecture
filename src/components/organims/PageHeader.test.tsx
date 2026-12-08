@@ -11,6 +11,7 @@ import {
 import { usePathname } from "next/navigation";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { UserContext } from "@/context/UserContext";
 import { listMyNotifications } from "@/service/NotificationService";
 import { deferred } from "@/test/deferred.test-support";
 import { NotificationType } from "@/types/enums/NotificationType";
@@ -36,9 +37,11 @@ afterEach(() => {
 
 function renderHeader() {
   render(
-    <SidebarProvider>
-      <PageHeader />
-    </SidebarProvider>,
+    <UserContext.Provider value={{ user: null, loading: false, error: null }}>
+      <SidebarProvider>
+        <PageHeader />
+      </SidebarProvider>
+    </UserContext.Provider>,
   );
   const trigger = screen.getByRole("button", { name: "Abrir notificações" });
   fireEvent.click(trigger);
@@ -68,6 +71,7 @@ test("mostra avisos recentes e fecha a lista por Escape, clique externo e botão
           targetType: TargetType.TRIP,
           targetId: "viagem-2",
           priority: Priority.HIGH,
+          read: false,
           createdAt: new Date(),
         },
       ],

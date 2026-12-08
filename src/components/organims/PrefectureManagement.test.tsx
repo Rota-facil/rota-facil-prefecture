@@ -30,6 +30,9 @@ import SuperuserDashboard from "./superuser/SuperuserDashboard";
 import SuperuserPrefectureDetailsPage from "./superuser/SuperuserPrefectureDetailsPage";
 import SuperuserPrefecturesPage from "./superuser/SuperuserPrefecturesPage";
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 vi.mock("@/service/AuditService", () => ({ listAudits: vi.fn() }));
 vi.mock("@/service/PrefectureApplicationService", () => ({
@@ -63,8 +66,13 @@ const detail: PrefectureApplicationDetails = {
   createdAt: "2026-07-15T09:00:00Z",
   updatedAt: "",
 };
-const aurora = { id: "prefeitura-1", name: "Aurora", region: "Nordeste" };
-const sul = { id: "prefeitura-2", name: "Vale Verde", region: "Sul" };
+const aurora = {
+  id: "prefeitura-1",
+  name: "Aurora",
+  uf: "CE",
+  region: "Nordeste",
+};
+const sul = { id: "prefeitura-2", name: "Vale Verde", uf: "RS", region: "Sul" };
 
 function applicationList(...content: PrefectureApplicationDetails[]) {
   return {
@@ -194,7 +202,10 @@ test("filtra prefeituras por região e remove apenas o município confirmado", a
   vi.mocked(deleteManagedPrefecture).mockReturnValueOnce(pending.promise);
   render(<SuperuserPrefecturesPage />);
   await screen.findByRole("heading", { name: "Aurora" });
-  const search = screen.getByPlaceholderText("Buscar prefeitura ou região");
+  const search = screen.getByPlaceholderText<HTMLInputElement>(
+    "Buscar prefeitura, UF ou região",
+  );
+  expect(search.value).toBe("");
   fireEvent.change(search, { target: { value: "  SUL  " } });
   expect(screen.queryByRole("heading", { name: "Aurora" })).toBeNull();
   expect(
@@ -280,4 +291,44 @@ test("mostra solicitações mais recentes mesmo se a auditoria estiver indispon�
   expect(listPrefectureApplications).toHaveBeenCalledExactlyOnceWith({
     size: 100,
   });
+});
+
+test("mantém a atividade de auditoria quando as duas consultas de prefeituras falham", async () => {
+  vi.mocked(listPrefectureApplications).mockRejectedValueOnce(
+    new Error("Adesão indisponível"),
+  );
+  vi.mocked(listManagedPrefectures).mockRejectedValueOnce(
+    new Error("Prefeituras indisponíveis"),
+  );
+  vi.mocked(listAudits).mockResolvedValueOnce({
+    content: [
+      {
+        id: "evento-1",
+        userId: "admin-1",
+        email: "admin@example.test",
+        role: "ADMIN",
+        actionTitle: "Cadastro avaliado",
+        actionType: "UPDATE",
+        resourceName: "PREFEITURAS",
+        resourceId: "cidade",
+        date: "08/12/2026, 10:00",
+      },
+    ],
+    page: { number: 0, size: 5, totalPages: 1, totalElements: 1 },
+  });
+  render(<SuperuserDashboard />);
+  expect(await screen.findByText("Cadastro avaliado")).toBeTruthy();
+  expect(screen.getByText(/admin@example.test · 08\/12\/2026/)).toBeTruthy();
+  expect(
+    screen.getAllByText("Não foi possível carregar as solicitações de adesão.")
+      .length,
+  ).toBeGreaterThan(0);
+  expect(
+    screen.getAllByText("Não foi possível carregar as prefeituras conectadas.")
+      .length,
+  ).toBeGreaterThan(0);
+  expect(
+    screen.getByRole("link", { name: /Ver auditoria/ }).getAttribute("href"),
+  ).toBe("/audit");
+  expect(listAudits).toHaveBeenCalledExactlyOnceWith({ size: 5 });
 });
