@@ -1,4 +1,6 @@
 import { BrainCircuit, Clock3, Sparkles } from "lucide-react";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import PredictiveRouteCodeBadge from "@/components/atom/predictive-analysis/PredictiveRouteCodeBadge";
 import type { RouteEntity } from "@/types/entites/RouteEntity";
 
@@ -41,9 +43,47 @@ export default function PredictiveAnalysisResult({
                 Seleção atual
               </span>
             </div>
-            <p className="whitespace-pre-line text-sm leading-7 text-slate-700">
-              {interpretation}
-            </p>
+            <div className="space-y-3 text-sm leading-7 text-slate-700">
+              <Markdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  h1: ({ children }) => (
+                    <h3 className="text-base font-bold text-slate-950">
+                      {children}
+                    </h3>
+                  ),
+                  h2: ({ children }) => (
+                    <h3 className="text-base font-bold text-slate-950">
+                      {children}
+                    </h3>
+                  ),
+                  h3: ({ children }) => (
+                    <h4 className="font-bold text-slate-950">{children}</h4>
+                  ),
+                  p: ({ children }) => <p>{children}</p>,
+                  ul: ({ children }) => (
+                    <ul className="list-disc space-y-1 pl-5">{children}</ul>
+                  ),
+                  ol: ({ children }) => (
+                    <ol className="list-decimal space-y-1 pl-5">{children}</ol>
+                  ),
+                  li: ({ children }) => <li className="pl-1">{children}</li>,
+                  strong: ({ children }) => (
+                    <strong className="font-bold text-slate-950">
+                      {children}
+                    </strong>
+                  ),
+                  blockquote: ({ children }) => (
+                    <blockquote className="border-l-2 border-blue-300 pl-3 italic text-slate-500">
+                      {children}
+                    </blockquote>
+                  ),
+                  hr: () => <hr className="border-slate-200" />,
+                }}
+              >
+                {interpretation}
+              </Markdown>
+            </div>
           </div>
         ) : (
           <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 text-center">

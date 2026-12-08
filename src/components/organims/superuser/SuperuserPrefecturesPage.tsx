@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,10 @@ import {
 } from "@/service/PrefectureApplicationService";
 
 export default function SuperuserPrefecturesPage() {
+  const searchParams = useSearchParams();
+  const stateFilter = searchParams.get("uf")?.trim().toUpperCase() ?? "";
   const [prefectures, setPrefectures] = useState<ManagedPrefecture[]>([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(stateFilter);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState<string>();
@@ -70,7 +73,7 @@ export default function SuperuserPrefecturesPage() {
     const normalizedSearch = search.trim().toLowerCase();
     if (!normalizedSearch) return prefectures;
     return prefectures.filter((prefecture) =>
-      `${prefecture.name} ${prefecture.region}`
+      `${prefecture.name} ${prefecture.uf ?? ""} ${prefecture.region}`
         .toLowerCase()
         .includes(normalizedSearch),
     );
@@ -85,10 +88,14 @@ export default function SuperuserPrefecturesPage() {
               Ecossistema Rota Fácil
             </p>
             <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
-              Prefeituras conectadas
+              {stateFilter
+                ? `Prefeituras conectadas em ${stateFilter}`
+                : "Prefeituras conectadas"}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-              Uma visão institucional dos municípios que já fazem parte da rede.
+              {stateFilter
+                ? "Lista completa das prefeituras cadastradas neste estado."
+                : "Uma visão institucional dos municípios que já fazem parte da rede."}
             </p>
           </div>
           <Button
@@ -132,7 +139,7 @@ export default function SuperuserPrefecturesPage() {
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar prefeitura ou região"
+                placeholder="Buscar prefeitura, UF ou região"
                 className="h-10 rounded-xl pl-9"
               />
             </div>
@@ -170,7 +177,8 @@ export default function SuperuserPrefecturesPage() {
                       {prefecture.name}
                     </h3>
                     <p className="mt-1 text-sm text-slate-500">
-                      Região {prefecture.region}
+                      {prefecture.uf ? `${prefecture.uf} · ` : ""}Região{" "}
+                      {prefecture.region}
                     </p>
                     <p className="mt-4 truncate font-mono text-[11px] text-slate-400">
                       {prefecture.id}

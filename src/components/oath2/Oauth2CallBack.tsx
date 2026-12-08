@@ -2,21 +2,24 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { saveToken } from "@/service/auth/TokenService";
+import { useAuth } from "@/hooks/auth/UseAuth";
 
 export default function Oauth2CallBack() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { login } = useAuth();
 
   const accessToken = searchParams.get("token");
 
   useEffect(() => {
-    if (accessToken === null) router.replace("/login");
-    else {
-      saveToken(accessToken);
-      router.replace("/home");
+    if (accessToken === null) {
+      router.replace("/login");
+      return;
     }
-  }, [accessToken, router.replace]);
+
+    login(accessToken);
+    router.replace("/home");
+  }, [accessToken, login, router]);
 
   return <p>Autenticando...</p>;
 }

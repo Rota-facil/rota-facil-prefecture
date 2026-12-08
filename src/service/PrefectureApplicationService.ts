@@ -109,6 +109,7 @@ export function listPrefectureApplications(params?: {
 export interface ManagedPrefecture {
   id: string;
   name: string;
+  uf: string | null;
   region: string;
 }
 

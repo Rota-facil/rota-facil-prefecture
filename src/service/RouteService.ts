@@ -129,6 +129,8 @@ function mapRoute(response: RouteResponse): RouteEntity {
     boardPoints: response.boardPoints.map((boardPoint) => ({
       boardPointId: boardPoint.boardPointId,
       name: boardPoint.name,
+      latitude: boardPoint.latitude,
+      longitude: boardPoint.longitude,
       boardTimeGoing: formatTime(boardPoint.boardTimeGoing),
       boardTimeFinish: formatTime(boardPoint.boardTimeFinish),
     })),
@@ -247,7 +249,7 @@ export async function listRouteAnalyses(
   route: RouteEntity,
 ): Promise<PredictiveAnalysisEntity[]> {
   const response = await fetch(
-    `${env.WEB_BASE_URL}/transports/routes/${route.id}/interpretations`,
+    `${env.WEB_BASE_URL}/routes/${route.id}/interpretations`,
     {
       method: "GET",
       headers: {
@@ -269,7 +271,7 @@ export async function generateRouteAnalysis(
   route: RouteEntity,
 ): Promise<PredictiveAnalysisEntity> {
   const response = await fetch(
-    `${env.WEB_BASE_URL}/transports/routes/${route.id}/interpreter`,
+    `${env.WEB_BASE_URL}/routes/${route.id}/interpreter`,
     {
       method: "POST",
       headers: {
@@ -291,7 +293,7 @@ export async function deleteRouteAnalysis(
   analysisId: string,
 ): Promise<void> {
   const response = await fetch(
-    `${env.WEB_BASE_URL}/transports/routes/${routeId}/interpretations/${analysisId}`,
+    `${env.WEB_BASE_URL}/routes/${routeId}/interpretations/${analysisId}`,
     {
       method: "DELETE",
       headers: {

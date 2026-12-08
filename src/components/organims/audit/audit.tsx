@@ -12,7 +12,6 @@ import AuditFilters, {
 import DataTable, {
   type DataTableColumn,
 } from "@/components/molecules/DataTable";
-import { env } from "@/config/env";
 import { listAudits } from "@/service/AuditService";
 import type { AuditEntity } from "@/types/entites/AuditEntity";
 
@@ -48,6 +47,9 @@ function matchesResourceFilter(
 
 export default function Audit() {
   const [auditLogs, setAuditLogs] = useState<AuditEntity[]>([]);
+  const [page, setPage] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<AuditRoleFilter>("ALL");
@@ -63,10 +65,12 @@ export default function Audit() {
       try {
         setIsLoading(true);
         setError(null);
-        const data = await listAudits();
+        const data = await listAudits({ page, size: 6 });
 
         if (active) {
-          setAuditLogs(data);
+          setAuditLogs(data.content);
+          setTotalItems(data.page.totalElements);
+          setTotalPages(data.page.totalPages);
         }
       } catch (error) {
         if (active) {
@@ -88,7 +92,7 @@ export default function Audit() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [page]);
 
   const resourceOptions = useMemo(() => {
     const uniqueResources = new Set(
@@ -192,7 +196,7 @@ export default function Audit() {
           onResourceChange={setResourceFilter}
         />
         <p className="text-sm font-medium text-slate-500">
-          {filteredAuditLogs.length} registro(s) encontrado(s)
+          {totalItems} registro(s) encontrado(s)
         </p>
       </div>
 
@@ -202,6 +206,10 @@ export default function Audit() {
         getRowId={(auditLog) => auditLog.id}
         emptyMessage={tableEmptyMessage}
         pageSize={6}
+        currentPage={page + 1}
+        totalItems={totalItems}
+        totalPages={totalPages}
+        onPageChange={(nextPage) => setPage(nextPage - 1)}
       />
     </div>
   );

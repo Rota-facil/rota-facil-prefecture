@@ -141,7 +141,8 @@ export default function SuperuserPrefectureDetailsPage({
               </h1>
               <p className="mt-2 flex items-center gap-2 text-sm text-slate-300">
                 <MapPinned className="h-4 w-4 text-cyan-300" />
-                Região {prefecture.region}
+                {prefecture.uf ? `${prefecture.uf} · ` : ""}Região{" "}
+                {prefecture.region}
               </p>
             </div>
             <p className="font-mono text-xs text-slate-400">{prefecture.id}</p>

@@ -157,12 +157,78 @@
   backdrop-filter: blur(18px) saturate(125%);
 }
 
+@keyframes radar-demo-ring {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes radar-demo-typing {
+  0%,
+  8% {
+    width: 0;
+  }
+  42%,
+  70% {
+    width: 100%;
+  }
+  82%,
+  100% {
+    width: 0;
+  }
+}
+
+@keyframes radar-demo-response {
+  0%,
+  26% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  38%,
+  76% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  88%,
+  100% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.radar-demo-ring {
+  animation: radar-demo-ring 8s linear infinite;
+}
+
+.radar-demo-ring-delayed {
+  animation-direction: reverse;
+  animation-duration: 6s;
+}
+
+.radar-demo-orbit {
+  animation: radar-demo-ring 12s linear infinite;
+}
+
+.radar-demo-typing {
+  animation: radar-demo-typing 8s steps(40, end) infinite;
+  border-right: 1px solid rgb(165 243 252 / 90%);
+}
+
+.radar-demo-response {
+  animation: radar-demo-response 8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .radar-shell,
   .radar-suggestions,
   .radar-result-popover,
   .radar-scan,
-  .radar-active {
+  .radar-active,
+  .radar-demo-ring,
+  .radar-demo-ring-delayed,
+  .radar-demo-orbit,
+  .radar-demo-typing,
+  .radar-demo-response {
     animation: none !important;
     transition: none !important;
   }

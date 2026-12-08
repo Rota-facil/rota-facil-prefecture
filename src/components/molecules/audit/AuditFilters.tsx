@@ -46,6 +46,7 @@ const actionTypeOptions: SelectOption<AuditActionFilter>[] = [
   { label: "DELETE", value: "DELETE" },
   { label: "FEEDBACK", value: "FEEDBACK" },
   { label: "LOGOUT", value: "LOGOUT" },
+  { label: "Status da conta", value: "USER_ACCOUNT_STATUS_CHANGED" },
 ];
 
 function AuditFilterSelect<TValue extends string>({

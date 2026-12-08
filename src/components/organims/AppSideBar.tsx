@@ -34,16 +34,17 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { getGrafanaUrl } from "@/config/env";
+import { useAuth } from "@/hooks/auth/UseAuth";
 import { useCurrentUser } from "@/hooks/UseCurrentUser";
-import { removeToken } from "@/service/auth/TokenService";
 import { getCurrentUserPhoto } from "@/service/ProfileService";
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const { user } = useCurrentUser();
+  const { logout } = useAuth();
 
   if (user?.role === "SUPERUSER") {
-    return <SuperuserSidebar state={state} user={user} />;
+    return <SuperuserSidebar state={state} user={user} logout={logout} />;
   }
 
   return (
@@ -177,6 +178,13 @@ export function AppSidebar() {
                 <span>Relatórios</span>
               </MySideBarMenuButton>
             </SidebarMenuItem>
+
+            <SidebarMenuItem>
+              <MySideBarMenuButton href={"/audit"}>
+                <ShieldCheck />
+                <span>Auditoria</span>
+              </MySideBarMenuButton>
+            </SidebarMenuItem>
           </SidebarGroup>
         </SidebarMenu>
       </SidebarContent>
@@ -220,8 +228,7 @@ export function AppSidebar() {
           hover:text-foreground
         "
               onClick={() => {
-                removeToken();
-                window.location.reload();
+                logout();
               }}
             />
           )}
@@ -234,9 +241,11 @@ export function AppSidebar() {
 function SuperuserSidebar({
   state,
   user,
+  logout,
 }: {
   state: "expanded" | "collapsed";
   user: NonNullable<ReturnType<typeof useCurrentUser>["user"]>;
+  logout: () => void;
 }) {
   return (
     <Sidebar collapsible="icon" variant="sidebar" className="transition-all">
@@ -342,8 +351,7 @@ function SuperuserSidebar({
             <LogOut
               className="h-3.5 w-3.5 cursor-pointer text-muted-foreground hover:text-foreground"
               onClick={() => {
-                removeToken();
-                window.location.reload();
+                logout();
               }}
             />
           )}

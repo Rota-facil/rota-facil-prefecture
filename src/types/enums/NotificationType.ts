@@ -5,6 +5,10 @@ export enum NotificationType {
   TRIP_FINISHED = "TRIP_FINISHED",
   TRIP_CANCELLED = "TRIP_CANCELLED",
   STUDENT_CHECKIN = "STUDENT_CHECKIN",
+  STUDENT_JOINED_TRIP = "STUDENT_JOINED_TRIP",
+  STUDENT_LEFT_TRIP = "STUDENT_LEFT_TRIP",
+  BOARD_POINT_ARRIVAL = "BOARD_POINT_ARRIVAL",
+  INSTITUTION_ARRIVAL = "INSTITUTION_ARRIVAL",
 }
 
 export const NotificationMap: Record<
@@ -24,5 +28,17 @@ export const NotificationMap: Record<
   },
   [NotificationType.STUDENT_CHECKIN]: {
     value: "embarking",
+  },
+  [NotificationType.STUDENT_JOINED_TRIP]: {
+    value: "embarking",
+  },
+  [NotificationType.STUDENT_LEFT_TRIP]: {
+    value: "canceledTrip",
+  },
+  [NotificationType.BOARD_POINT_ARRIVAL]: {
+    value: "embarking",
+  },
+  [NotificationType.INSTITUTION_ARRIVAL]: {
+    value: "onRoute",
   },
 };

@@ -8,12 +8,38 @@ interface GenerateHeatMapResponse {
   preSignedUrlHeatMap: string;
 }
 
+export interface HeatMapPoint {
+  latitude: number;
+  longitude: number;
+}
+
+export async function listRouteHeatMapPoints(
+  routeId: string,
+): Promise<HeatMapPoint[]> {
+  const response = await fetch(
+    `${env.WEB_BASE_URL}/routes/heat-map/${routeId}/points`,
+    {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getToken()}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    await handleHttpError(response, "Erro ao carregar pontos do mapa de calor");
+  }
+
+  return (await response.json()) as HeatMapPoint[];
+}
+
 interface HeatMapFileResponse {
   id: string;
   originalFilename: string;
-  presignedUrl: string;
-  fileCategory: "ROUTE_BOARD_POINT_HEAT_MAP";
-  ownerType: "ROUTE";
+  url?: string;
+  presignedUrl?: string;
+  fileCategory: string;
   createdAt?: string | null;
 }
 
@@ -47,7 +73,7 @@ function mapHeatMapFile(
   return {
     id: response.id,
     route,
-    preSignedUrlHeatMap: response.presignedUrl,
+    preSignedUrlHeatMap: response.url ?? response.presignedUrl ?? "",
     createdAtLabel: formatHeatMapCreatedAt(response.createdAt),
     createdAt:
       createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt : undefined,

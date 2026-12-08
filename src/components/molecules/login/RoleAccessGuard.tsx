@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { useCurrentUser } from "@/hooks/UseCurrentUser";
 
 const superuserRoutes = ["/superuser", "/prefecture-applications", "/audit"];
-const sharedRoutes = ["/profile"];
+const sharedRoutes = ["/profile", "/audit"];
 
 function startsWithRoute(pathname: string, route: string) {
   return pathname === route || pathname.startsWith(`${route}/`);
@@ -35,7 +35,7 @@ export default function RoleAccessGuard({
       return;
     }
 
-    if (user.role !== "SUPERUSER" && isSuperuserRoute) {
+    if (user.role !== "SUPERUSER" && isSuperuserRoute && !isSharedRoute) {
       router.replace("/home");
     }
   }, [isSharedRoute, isSuperuserRoute, loading, router, user?.role]);

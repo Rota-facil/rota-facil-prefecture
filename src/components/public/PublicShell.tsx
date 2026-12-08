@@ -69,6 +69,9 @@ export function PublicHeader() {
           <a href="#features" className="transition hover:text-blue-700">
             Funcionalidades
           </a>
+          <a href="#radar" className="transition hover:text-blue-700">
+            Radar
+          </a>
           <a href="#prefectures" className="transition hover:text-blue-700">
             Prefeituras
           </a>
@@ -129,6 +132,9 @@ export function PublicFooter() {
           <div className="mt-4 grid gap-3 text-sm">
             <a href="#features" className="hover:text-white">
               Funcionalidades
+            </a>
+            <a href="#radar" className="hover:text-white">
+              Radar
             </a>
             <a href="#prefectures" className="hover:text-white">
               Para prefeituras

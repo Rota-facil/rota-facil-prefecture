@@ -1,15 +1,15 @@
-import { ImageIcon, MapPinned } from "lucide-react";
-import Image from "next/image";
+import { MapPinned } from "lucide-react";
 import HeatMapRouteBadge from "@/components/atom/heat-map/HeatMapRouteBadge";
-import type { HeatMapEntity } from "@/types/entites/HeatMapEntity";
+import LeafletHeatMapPreview from "@/components/molecules/heat-map/LeafletHeatMapPreview";
+import type { HeatMapPoint } from "@/service/HeatMapService";
 
 interface HeatMapPreviewPanelProps {
-  heatMap?: HeatMapEntity;
+  points: HeatMapPoint[];
   routeLabel: string;
 }
 
 export default function HeatMapPreviewPanel({
-  heatMap,
+  points,
   routeLabel,
 }: HeatMapPreviewPanelProps) {
   return (
@@ -22,43 +22,32 @@ export default function HeatMapPreviewPanel({
           <div>
             <p className="text-lg font-bold text-slate-950">Mapa gerado</p>
             <p className="text-xs text-slate-500">
-              Imagem retornada por URL pré-assinada
+              Pré-visualização local com Leaflet
             </p>
           </div>
         </div>
       </div>
 
       <div className="p-5">
-        {heatMap ? (
+        {points.length > 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-slate-950 p-3">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <HeatMapRouteBadge label={routeLabel} />
               <span className="text-xs font-medium text-slate-300">
-                {heatMap.createdAtLabel}
+                Não salvo
               </span>
             </div>
             <div className="overflow-hidden rounded-xl bg-slate-900">
-              <Image
-                src={heatMap.preSignedUrlHeatMap}
-                alt={`Mapa de calor da rota ${heatMap.route.name}`}
-                width={960}
-                height={540}
-                unoptimized
-                className="aspect-[16/9] w-full object-cover"
-              />
+              <LeafletHeatMapPreview points={points} />
             </div>
           </div>
         ) : (
           <div className="flex min-h-96 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-white text-slate-400 shadow-sm">
-              <ImageIcon className="h-7 w-7" />
-            </div>
             <p className="mt-4 text-sm font-bold text-slate-700">
-              Selecione uma rota e gere o mapa
+              Selecione uma rota para visualizar o mapa
             </p>
             <p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">
-              A imagem do mapa de calor aparecerá aqui quando houver uma URL
-              disponível.
+              Esta prévia não envia nem salva dados no backend.
             </p>
           </div>
         )}
