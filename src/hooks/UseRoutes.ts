@@ -10,20 +10,26 @@ export function useRoutes(page: number = 0, size: number = 8) {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
+    let active = true;
+
     async function listRoutesFromService() {
       try {
         setError(null);
         setLoading(true);
 
         const data = await listRoutes(page, size);
+        if (!active) return;
         setPageRoutes(data);
       } catch (e) {
-        setError(e as Error);
+        if (active) setError(e as Error);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     listRoutesFromService();
+    return () => {
+      active = false;
+    };
   }, [page, size]);
 
   return {
