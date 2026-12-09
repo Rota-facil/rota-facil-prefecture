@@ -28,7 +28,7 @@ A rota `/` redireciona para `/home`. Login fica em `/login` e o callback Google 
 
 ## Integração
 
-As chamadas HTTP ficam em `src/service` e usam o gateway configurado em `NEXT_PUBLIC_WEB_BASE_URL`, normalmente `http://localhost:8080`. O token é enviado como `Authorization: Bearer ...`.
+As chamadas HTTP ficam em `src/service` e usam a URL do backend configurada em `NEXT_PUBLIC_WEB_BASE_URL`. Para o `rota.facil.monolito` local, use `http://localhost:8080`. O token é enviado como `Authorization: Bearer ...`.
 
 Variáveis públicas:
 
@@ -57,6 +57,26 @@ npm run build
 ```
 
 O atalho `npm run check` executa lint e typecheck; `npm run check:ci` também executa o build.
+
+### Testes E2E
+
+Suba o `rota.facil.monolito` em `http://localhost:8080`, com `WEB_BASE_URL=http://localhost:3001`, um banco PostgreSQL/PostGIS e um bucket MinIO dedicados a testes. As migrations do monólito devem estar aplicadas. O Playwright cria prefeituras e contas fictícias a cada execução e deixa os dados no ambiente de teste. Os testes de relatório usam o `pdftotext` do Poppler para ler o conteúdo baixado.
+
+O Playwright inicia o painel em `http://localhost:3001`. Para usar outras portas, defina `E2E_WEB_PORT` e `E2E_API_URL` e configure `WEB_BASE_URL` no monólito com a origem correspondente. Se o painel já estiver rodando, confira se `NEXT_PUBLIC_WEB_BASE_URL` aponta para o mesmo monólito de testes.
+
+```bash
+npx playwright install chromium
+read -rsp 'URL PostgreSQL do banco de teste do monólito: ' E2E_DATABASE_URL
+printf '\n'
+export E2E_DATABASE_URL
+npm run test:e2e -- --headed
+```
+
+Use uma URL no formato `postgresql://usuario:senha@localhost:5432/banco_de_teste`. Para rodar em modo headless, use `npm run test:e2e`. Para acompanhar um arquivo passo a passo, rode `npm run test:e2e -- e2e/trips.spec.ts --debug`.
+
+Os cenários cobrem login e persistência de sessão, isolamento das listas de alunos e viagens, criação de viagem manual, cadastro de rota com geração recorrente, avaliação de comprovante de matrícula e CNH, e exportação dos relatórios de presença diária e viagens canceladas.
+
+Para rodar apenas o login com uma conta de teste existente, defina `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` e `E2E_PREFECTURE_NAME` e execute `npm run test:e2e -- e2e/login.spec.ts --headed`.
 
 ## Estrutura e contribuição
 

@@ -102,7 +102,8 @@ export default function ReportCard({
   const Icon = report.icon;
 
   return (
-    <div
+    <article
+      aria-label={report.title}
       className={`
         w-full
         ${s.container}
@@ -195,6 +196,6 @@ export default function ReportCard({
           {loading ? "Gerando PDF..." : disabled ? "Em breve" : "Baixar PDF"}
         </Button>
       </div>
-    </div>
+    </article>
   );
 }
