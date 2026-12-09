@@ -10,20 +10,26 @@ export function UseNotifications(page: number = 0, size: number = 4) {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
+    let active = true;
+
     async function listMyNotificationsFromService() {
       try {
         setLoading(true);
 
         const data = await listMyNotifications(page, size);
+        if (!active) return;
         setNotificationsPage(data);
         setError(null);
       } catch (e) {
-        setError(e as Error);
+        if (active) setError(e as Error);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     listMyNotificationsFromService();
+    return () => {
+      active = false;
+    };
   }, [page, size]);
 
   return {
