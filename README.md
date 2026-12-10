@@ -38,6 +38,8 @@ Variáveis públicas:
 
 Não coloque segredos em variáveis `NEXT_PUBLIC_*`.
 
+Datas de viagem retornadas como `YYYY-MM-DD` são tratadas como datas locais de calendário, preservando o dia em fusos como America/Fortaleza. Os horários dos eventos de progresso continuam sendo tratados como timestamps.
+
 ## Como rodar
 
 ```bash
