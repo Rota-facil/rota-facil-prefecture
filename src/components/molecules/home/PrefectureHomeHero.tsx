@@ -40,7 +40,6 @@ export default function PrefectureHomeHero(props: PrefectureHomeHeroProps) {
         </div>
         <div className={"flex items-center justify-center gap-5"}>
           <ButtonWithIcon typeButton={"predictiveAnalytic"} />
-          <ButtonWithIcon typeButton={"dailyReport"} />
         </div>
       </div>
     </div>
