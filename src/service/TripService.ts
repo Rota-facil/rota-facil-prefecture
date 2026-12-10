@@ -1,3 +1,4 @@
+import { parseISO } from "date-fns";
 import { env } from "@/config/env";
 import { getToken } from "@/service/auth/TokenService";
 import { handleHttpError } from "@/service/HttpErrorService";
@@ -87,8 +88,13 @@ function mapPoint(point: TripPointResponse): TripRoutePointEntity {
   };
 }
 
+function parseTripDate(value: string): Date {
+  // LocalDate has no timezone: keep its calendar day in the user's timezone.
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? parseISO(value) : new Date(value);
+}
+
 function formatTripDate(value: string): string {
-  const date = new Date(value);
+  const date = parseTripDate(value);
   if (Number.isNaN(date.getTime())) {
     return value;
   }
@@ -140,7 +146,7 @@ function mapTrip(response: TripResponse): TripEntity {
     expectedStudents: response.vehicle.capacity,
     latitude: response.latitude,
     longitude: response.longitude,
-    createdAt: new Date(response.createdAt),
+    createdAt: parseTripDate(response.createdAt),
     startedAtLabel: formatTripDate(response.createdAt),
     tripStatus: response.tripStatus.map((status) => ({
       id: status.id,

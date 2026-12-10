@@ -197,3 +197,29 @@ test.each([
     await expect(request()).rejects.toThrow(message);
   },
 );
+
+test.each([
+  ["2026-12-10", "10/12/2026", 2026, 11, 10],
+  ["2026-01-01", "01/01/2026", 2026, 0, 1],
+  ["2024-02-29", "29/02/2024", 2024, 1, 29],
+] as const)(
+  "preserva a data de calendário %s sem recuar um dia",
+  async (value, label, year, month, day) => {
+    const statusTimestamp = "2026-12-10T12:38:34Z";
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        ...rawTrip,
+        createdAt: value,
+        tripStatus: [{ ...rawTrip.tripStatus[0], createdAt: statusTimestamp }],
+      }),
+    );
+
+    const trip = await fetchTripDetails(rawTrip.id);
+
+    expect(trip.startedAtLabel).toBe(label);
+    expect(trip.createdAt).toEqual(new Date(year, month, day));
+    expect(trip.tripStatus[0].createdAt.toISOString()).toBe(
+      statusTimestamp.replace("Z", ".000Z"),
+    );
+  },
+);
