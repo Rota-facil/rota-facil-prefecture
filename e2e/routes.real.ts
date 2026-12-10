@@ -96,7 +96,7 @@ async function loginAndReadProfile(page: Page, api: string) {
 
 test("entra pelo login e consulta as rotas da prefeitura de teste", async ({
   page,
-}, testInfo) => {
+}) => {
   const api = (process.env.E2E_API_URL ?? "").trim().replace(/\/+$/, "");
   const endpoint = (response: Response, path: string, method: string) =>
     response.url() === `${api}${path}` &&
@@ -131,9 +131,12 @@ test("entra pelo login e consulta as rotas da prefeitura de teste", async ({
     ]);
     expect(response.ok()).toBe(true);
     await expect(page).toHaveURL(/\/routes$/);
-    phase = "verificar os dados controlados da listagem";
+    phase = "verificar pelo menos seis rotas distintas na prefeitura de teste";
     const { content } = await response.json();
-    expect(Array.isArray(content) && content.length > 0).toBe(true);
+    expect(
+      Array.isArray(content) && content.length > 5,
+      "Prepare pelo menos seis rotas na prefeitura de teste para validar a paginação real.",
+    ).toBe(true);
     const names = (content as { name: string }[]).map(({ name }) => name);
     expect(
       names.every(
@@ -170,14 +173,6 @@ test("entra pelo login e consulta as rotas da prefeitura de teste", async ({
     phase = "verificar a primeira página na ordem retornada pela API";
     await expectPage(0);
     await expect(previous).toBeDisabled();
-    if (names.length <= 5) {
-      await expect(next).toBeDisabled();
-      const description =
-        "Paginação real pendente. A API retornou apenas uma página local.";
-      testInfo.annotations.push({ type: "pendência", description });
-      console.info(description);
-      return;
-    }
 
     phase = "verificar a ida e a volta sem outra listagem HTTP";
     await next.click();

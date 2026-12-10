@@ -9,7 +9,7 @@ import {
   updateDriverInfo,
 } from "./UserService";
 
-const { fetchMock, expectRequest } = mockHttp();
+const { fetchMock, expectRequest, expectRequestAt } = mockHttp();
 const driver = {
   id: "motorista-1",
   name: "Ana Silva",
@@ -49,11 +49,10 @@ test("associa o veículo de cada motorista pela consulta do seu ID", async () =>
     { ...driver, vehicle },
     { ...otherDriver, vehicle: null },
   ]);
-  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-    "https://api.example.test/users/drivers",
-    "https://api.example.test/vehicles/drivers/motorista-1",
-    "https://api.example.test/vehicles/drivers/motorista-2",
-  ]);
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+  expectRequestAt(0, "/users/drivers");
+  expectRequestAt(1, "/vehicles/drivers/motorista-1");
+  expectRequestAt(2, "/vehicles/drivers/motorista-2");
 });
 
 test("envia nome, CPF e e-mail no cadastro de motorista", async () => {
