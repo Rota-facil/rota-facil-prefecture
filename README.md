@@ -14,7 +14,7 @@ Painel administrativo do Rota Fácil para gestão e acompanhamento do transporte
 - Auditoria com filtros.
 - Análise preditiva de rotas e mapa de calor.
 - Relatórios PDF de faltas e viagens canceladas.
-- Link para observabilidade/Grafana no menu de sistemas.
+- Link para observabilidade/Grafana disponível somente no menu de gestão interna do SUPERUSER.
 
 ## Stack
 

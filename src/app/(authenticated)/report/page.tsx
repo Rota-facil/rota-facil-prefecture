@@ -1,10 +1,9 @@
 "use client";
 
-import { BarChart3, FileDown } from "lucide-react";
+import { FileDown } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import ReportCard from "@/components/molecules/reports/ReportCard";
-import { getGrafanaUrl } from "@/config/env";
 import { downloadReport, type ReportType } from "@/service/ReportService";
 
 function toInputDate(date: Date): string {
@@ -59,16 +58,6 @@ export default function ReportPage() {
             </div>
           </div>
         </div>
-
-        <a
-          href={getGrafanaUrl()}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-input bg-background px-4 text-sm font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
-        >
-          <BarChart3 className="h-4 w-4" />
-          Abrir observabilidade
-        </a>
       </header>
 
       <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
