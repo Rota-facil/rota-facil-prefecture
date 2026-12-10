@@ -38,6 +38,21 @@ const form: PrefectureApplicationForm = {
   privacyAccepted: true,
 };
 
+test("propaga a recusa do backend ao enviar uma solicitação", async () => {
+  const message = "Já existe uma solicitação para este município.";
+  fetchMock.mockResolvedValueOnce(Response.json({ message }, { status: 409 }));
+  await expect(createPrefectureApplication(form, [])).rejects.toThrow(
+    new Error(message),
+  );
+});
+
+test("informa indisponibilidade ao enviar uma solicitação sem detalhes do backend", async () => {
+  fetchMock.mockResolvedValueOnce(Response.json({}, { status: 503 }));
+  await expect(createPrefectureApplication(form, [])).rejects.toThrow(
+    new Error("Não foi possível enviar a solicitação"),
+  );
+});
+
 test.each(["2301703", ""])(
   "envia a solicitação e seus anexos em multipart com código IBGE %j",
   async (ibgeCode) => {

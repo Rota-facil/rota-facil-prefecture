@@ -29,7 +29,17 @@ export function mockHttp() {
 
   function expectRequest(path: string, method = "GET", body?: unknown) {
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, options] = fetchMock.mock.calls[0];
+    expectRequestAt(0, path, method, body);
+  }
+
+  function expectRequestAt(
+    index: number,
+    path: string,
+    method = "GET",
+    body?: unknown,
+  ) {
+    expect(fetchMock.mock.calls[index]).toBeDefined();
+    const [url, options] = fetchMock.mock.calls[index];
     expect(url).toBe(`https://api.example.test${path}`);
     expect(options?.method ?? "GET").toBe(method);
     expect(new Headers(options?.headers).get("Authorization")).toBe(
@@ -43,5 +53,10 @@ export function mockHttp() {
     }
   }
 
-  return { fetchMock, expectRequest };
+  return {
+    fetchMock,
+    expectRequest,
+    expectRequestAt,
+    toastError: vi.mocked(toast.error),
+  };
 }

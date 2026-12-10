@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import mock from "./playwright.config";
+import mock from "./playwright.mock.config";
 
 const required = [
   "E2E_API_URL",

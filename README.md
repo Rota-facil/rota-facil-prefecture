@@ -58,6 +58,19 @@ npm run build
 
 O atalho `npm run check` executa lint e typecheck; `npm run check:ci` também executa o build.
 
+### Testes unitários e de integração
+
+Use Node.js 20.19+ ou 22.12+ e instale as dependências com `npm ci`.
+
+```bash
+npm test
+npm run test:integration
+npm run test:coverage
+npm run test:coverage:combined
+```
+
+O Vitest seleciona apenas `src/**/*.test.{ts,tsx}`. `npm test` exclui os arquivos `*.integration.test.tsx`; `test:integration` executa esses arquivos separadamente. Esses testes usam dependências e respostas HTTP controladas, sem exigir o backend. O Playwright possui execução própria e não é carregado pelo Vitest.
+
 ### Testes E2E
 
 Suba o `rota.facil.monolito` em `http://localhost:8080`, com `WEB_BASE_URL=http://localhost:3001`, um banco PostgreSQL/PostGIS e um bucket MinIO dedicados a testes. As migrations do monólito devem estar aplicadas. O Playwright cria prefeituras e contas fictícias a cada execução e deixa os dados no ambiente de teste. Os testes de relatório usam o `pdftotext` do Poppler para ler o conteúdo baixado.
@@ -77,6 +90,41 @@ Use uma URL no formato `postgresql://usuario:senha@localhost:5432/banco_de_teste
 Os cenários cobrem login e persistência de sessão, isolamento das listas de alunos e viagens, criação de viagem manual, cadastro de rota com geração recorrente, avaliação de comprovante de matrícula e CNH, e exportação dos relatórios de presença diária e viagens canceladas.
 
 Para rodar apenas o login com uma conta de teste existente, defina `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` e `E2E_PREFECTURE_NAME` e execute `npm run test:e2e -- e2e/login.spec.ts --headed`.
+
+As suítes Playwright são separadas por configuração:
+
+| Comando | Arquivos | Ambiente |
+| --- | --- | --- |
+| `npm run test:e2e` | `e2e/*.spec.ts` | Painel, backend e banco de testes reais; preparação por SQL/API. |
+| `npm run test:e2e:mock` | `e2e/*.e2e.ts` | Navegador com HTTP controlado, para paginação e menu do painel em viewport estreita. Não testa o aplicativo mobile. |
+| `npm run test:e2e:real` | `e2e/*.real.ts` | Conta ADMIN de teste existente, usando `E2E_API_URL`, `E2E_LOGIN_EMAIL`, `E2E_LOGIN_PASSWORD` e `E2E_PREFECTURE_ID`. |
+
+O último comando usa a porta 3101 e exige pelo menos seis rotas distintas na prefeitura de teste para verificar a ida e a volta entre páginas. Com menos registros, o cenário falha por preparação insuficiente. A suíte com HTTP controlado também usa a porta 3101 e não deve ser executada ao mesmo tempo que ela. As fontes externas são substituídas por fontes locais apenas nos servidores de teste. Todas as configurações rejeitam `test.only` no CI.
+
+`npm run test:coverage:e2e` combina a cobertura Vitest com a coleta do navegador e do servidor Next.js da suíte com HTTP controlado. Não representa cobertura dos cenários com backend real. O resultado fica em `coverage/e2e/consolidated.json`.
+
+### Testes de mutação com StrykerJS
+
+```bash
+npm run test:mutation
+```
+
+O StrykerJS reutiliza os testes unitários do Vitest para avaliar alterações temporárias no código. O recorte em `stryker.config.json` inclui `src/service/**/*.ts` e `src/lib/**/*.ts`, excluindo os próprios testes. Assim, cobre serviços HTTP, sessão, tratamento de erros, schemas e utilitários. Componentes, hooks e contextos não são mutados nesse recorte. A configuração `vitest.mutation.config.ts` seleciona os testes de serviços e utilitários, evitando repetir testes de componentes sem relação com o recorte. A suíte completa continua disponível em `npm test`.
+
+Os testes de integração e os E2E ficam fora dessa execução. Não é necessário iniciar o backend ou Docker. Os arquivos de produção permanecem intactos; a instrumentação ocorre em `.stryker-tmp`, e os arquivos `.env*` não são copiados para esse ambiente.
+
+Resultados:
+
+- `coverage/mutation/index.html`: relatório navegável por arquivo e mutação.
+- `coverage/mutation/mutations.json`: resultados estruturados.
+
+`Killed` significa que os testes detectaram a alteração; `Survived`, que ela não foi percebida; `NoCoverage`, que o trecho não foi executado. Mutantes sobreviventes devem ser analisados, inclusive quanto à equivalência. O comando exige pontuação mínima de 90% (`thresholds.break`); abaixo desse valor, retorna falha. Os mutantes estáticos, incluindo a construção dos schemas, permanecem na execução padrão. Uma investigação com `--ignoreStatic` exclui esses mutantes e deve ser identificada como execução parcial.
+
+Para investigar somente um arquivo, substitua o recorte na chamada:
+
+```bash
+npm run test:mutation -- --mutate src/service/HttpErrorService.ts
+```
 
 ## Estrutura e contribuição
 
